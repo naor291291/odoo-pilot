@@ -48,3 +48,15 @@ Screenshots are private deliverables, not committed to GitHub.
 - Local HTTP 200; temporary public no-available-server response during startup cleared after readiness and one reload. Existing Kobi authenticated session resumed.
 - Commission 277.55 and reimbursement total 327.55, three retained PDF filenames, paid queue, merged finance navigation and Hebrew labels verified after update.
 - A 454px CSS viewport at browser zoom had no outer horizontal overflow; this is not 375/390px device verification.
+
+## Final reconciliation with original emails and pilot scope
+
+On 2026-11-28 the owner deferred live contractor-isolation/identity completion and full mobile verification. These remain unverified, not PASS. The original 26 November emails (11:12 improvements, 11:17 follow-up) were then read in full. The follow-up adds an explicit requirement for dashboard/task/schedule tracking to update from workcard fields.
+
+**Additional gap: FAIL/partial.** Quote/scheduling queue domains still depend on field_dispatch_code rather than completed workcard fields. Existing synthetic job 11 has quote number/PDF plus billing history but remains in the New queue, with next-action text saying prepare a quote. This was verified read-only in the live browser and against field_navigation.py / field_document_delivery.py. Collection debt does update; its dashboard caption misleadingly says execution approved although early bills are included. No transaction was changed to discover this. Full handover is withheld pending a focused fix; the two deferred tests do not waive this additional requirement.
+
+Original six pilot fixes remain in the deployed release and their regression tests were included in successful CI. Historical pricing, negative-base blocking, receipt plus full-payment closure and finance-role limits remain as documented. The original broader scope still contains non-live Morning/email/WhatsApp integration, incomplete manual accessibility/offline/concurrency coverage and ongoing off-site backup operations. Do not report 13/15 as complete original-spec coverage.
+
+Live billing read 2026-11-28: next renewal 2026-12-17 **$11.25/month**, due today **$0.00**, invoiced this period **$11.70**. Inventory: odoo-crm-git Running in USE1, odoo-crm-new Stopped in USE1, odoo-staxa Error/not running in EU1. Old apps are removal candidates after separate approval and independent backup checks; no deletion performed. Exact post-removal price is unverified. Idle capacity is billed.
+
+Kobi fresh password login succeeded after upgrade. All user/password/group fingerprints were preserved; separate logins for every user were not performed. Future updates use the same Git app, main and persistent volumes, with manual controlled deployment (automatic push deployment disabled).
