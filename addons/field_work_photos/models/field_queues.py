@@ -32,11 +32,13 @@ class CrmLead(models.Model):
                 queue = 'review'
             elif task.field_review_state == 'approved':
                 queue = 'collection'
-            elif task or (assigned and lead.field_visit_at):
+            elif task:
                 queue = 'active'
             elif not (lead.partner_id and (lead.field_site_address or '').strip()
                       and (lead.field_work_description or '').strip()):
                 queue = 'new'
+            elif assigned and lead.field_visit_at:
+                queue = 'active'
             elif ((lead.field_quote_number or '').strip() or lead.field_customer_due > 0
                   or assigned or lead.field_visit_at):
                 queue = 'schedule'
@@ -71,6 +73,9 @@ class CrmLead(models.Model):
             if self.field_report_state == 'changes_requested':
                 return 'הדיווח הוחזר לתיקון. יש להשלים את ההנחיות בכרטיס העבודה.', 'מעקב אחר תיקון'
             if not self.field_task_ids:
+                missing = self._field_progress_missing('field')
+                if missing:
+                    return 'לפני אישור השיבוץ יש להשלים: ' + ', '.join(missing), 'השלמת שיבוץ'
                 return 'המבצע והמועד הוזנו. אשרו את השיבוץ כדי לפתוח משימה למבצע.', 'אישור שיבוץ'
             return 'השיבוץ אושר. יש לעקוב אחר הביצוע והדיווח בכרטיס העבודה.', 'מעקב אחר הביצוע'
         if queue == 'collection':
@@ -86,7 +91,7 @@ class CrmLead(models.Model):
             return 'העבודה נסגרה. המסמכים והתשלומים נשמרו בכרטיס לעיון.', 'עיון בכרטיס'
         return '', 'המשך טיפול'
 
-    @api.depends('name', 'partner_id.name', 'field_site_address', 'field_work_description',
+    @api.depends('name', 'phone', 'field_contractor_id.active', 'field_worker_id.active', 'partner_id.name', 'field_site_address', 'field_work_description',
                  'field_work_queue', 'field_report_state', 'field_visit_result',
                  'field_collection_status', 'field_task_ids', 'field_document_history_ids.kind')
     def _compute_workspace_context(self):

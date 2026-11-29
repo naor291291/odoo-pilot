@@ -449,3 +449,14 @@ class TestClientWorkcard(TransactionCase):
         self.assertFalse(work.field_task_ids)
         work.field_visit_at = end
         self.assertNotIn(work, self.env['crm.lead'].search(action['domain']))
+
+    def test_queue_assignment_does_not_hide_missing_setup_or_contact(self):
+        work = self.work(field_site_address=False, phone=False)
+        self.assert_queue(work, 'new')
+        self.assertIn('כתובת ביצוע', work.field_next_step)
+        work.field_site_address = 'Synthetic address'
+        self.assert_queue(work, 'active')
+        self.assertIn('טלפון לתיאום', work.field_next_step)
+        self.assertNotIn('אשרו את השיבוץ', work.field_next_step)
+        work.phone = '0500000000'
+        self.assertIn('אשרו את השיבוץ', work.field_next_step)
