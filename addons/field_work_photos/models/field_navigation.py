@@ -39,8 +39,8 @@ class FieldWorkDashboard(models.TransientModel):
     def _attention_domain(self):
         _, end = self._today_bounds()
         return [('is_field_service', '=', True), '|',
-                ('field_task_ids.field_review_state', '=', 'pending'), '&',
-                ('field_dispatch_code', '=', 'field'), ('field_visit_at', '<', end)]
+                ('field_work_queue', '=', 'review'), '&',
+                ('field_work_queue', '=', 'active'), ('field_visit_at', '<', end)]
 
     @api.depends_context('uid', 'allowed_company_ids', 'tz')
     def _compute_attention(self):
@@ -49,7 +49,7 @@ class FieldWorkDashboard(models.TransientModel):
         domain = self._attention_domain()
         # Review first, then the oldest scheduled work. No sudo/finance fields.
         pending = Lead.search([('is_field_service', '=', True),
-                               ('field_task_ids.field_review_state', '=', 'pending')],
+                               ('field_work_queue', '=', 'review')],
                               order='field_visit_at, id', limit=6)
         remaining = Lead.search(domain + [('id', 'not in', pending.ids)],
                                 order='field_visit_at, id', limit=max(1, 6 - len(pending))) if len(pending) < 6 else Lead.browse()
@@ -63,13 +63,10 @@ class FieldWorkDashboard(models.TransientModel):
     def action_today(self):
         self._require_ops()
         start, end = self._today_bounds()
-        action = self.env['ir.actions.actions']._for_xml_id('field_work_photos.action_field_tasks')
-        action.update(name='העבודות להיום', display_name='העבודות להיום', view_mode='kanban,calendar,list,form',
-                      views=[(self.env.ref('field_work_photos.view_field_task_agenda').id, 'kanban'),
-                             (self.env.ref('field_work_photos.view_field_task_calendar').id, 'calendar'),
-                             (self.env.ref('field_work_photos.view_field_task_list').id, 'list'),
-                             (self.env.ref('field_work_photos.view_field_task_form').id, 'form')], domain=[('field_service_lead_id', '!=', False),
-                      ('state', '!=', '1_canceled'), ('field_visit_at', '>=', start), ('field_visit_at', '<', end)])
+        action = self._leads([('field_visit_at', '>=', start), ('field_visit_at', '<', end),
+                              ('field_work_queue', 'in', ['active', 'review'])])
+        action.update(name='העבודות להיום', display_name='העבודות להיום',
+                      views=[(self.env.ref('field_work_photos.view_field_work_today').id, 'kanban')] + action['views'])
         return action
 
     def _require_ops(self):
@@ -82,12 +79,12 @@ class FieldWorkDashboard(models.TransientModel):
         Lead = self.env['crm.lead']
         base = [('is_field_service', '=', True)]
         domains = {
-            'new_count': [('field_dispatch_code', '=', 'new')],
-            'quote_count': [('field_dispatch_code', 'in', ['quote', 'sent'])],
-            'schedule_count': [('field_dispatch_code', '=', 'schedule')],
-            'review_count': [('field_task_ids.field_review_state', '=', 'pending')],
-            'active_count': [('field_dispatch_code', '=', 'field')],
-            'collection_count': [('field_customer_due', '>', 0), ('field_dispatch_code', '!=', 'paid')],
+            'new_count': [('field_work_queue', '=', 'new')],
+            'quote_count': [('field_work_queue', '=', 'quote')],
+            'schedule_count': [('field_work_queue', '=', 'schedule')],
+            'review_count': [('field_work_queue', '=', 'review')],
+            'active_count': [('field_work_queue', '=', 'active')],
+            'collection_count': Lead._field_collection_queue_domain(),
         }
         values = {name: Lead.search_count(base + domain) for name, domain in domains.items()}
         for dashboard in self:
@@ -127,23 +124,25 @@ class FieldWorkDashboard(models.TransientModel):
         return action
 
     def action_new_queue(self):
-        return self._leads([('field_dispatch_code', '=', 'new')])
+        return self._leads([('field_work_queue', '=', 'new')])
 
     def action_quote_queue(self):
-        return self._leads([('field_dispatch_code', 'in', ['quote', 'sent'])])
+        return self._leads([('field_work_queue', '=', 'quote')])
 
     def action_schedule_queue(self):
-        return self._leads([('field_dispatch_code', '=', 'schedule')])
+        return self._leads([('field_work_queue', '=', 'schedule')])
 
     def action_review_queue(self):
-        return self._leads([('field_task_ids.field_review_state', '=', 'pending')])
+        return self._leads([('field_work_queue', '=', 'review')])
 
     def action_active_queue(self):
-        return self._leads([('field_dispatch_code', '=', 'field')])
+        return self._leads([('field_work_queue', '=', 'active')])
 
     def action_collection_queue(self):
         self._require_ops()
-        return self.env['ir.actions.actions']._for_xml_id('field_work_photos.action_field_collections')
+        action = self.env['ir.actions.actions']._for_xml_id('field_work_photos.action_field_collections')
+        action['domain'] = self.env['crm.lead']._field_collection_queue_domain()
+        return action
 
     def action_clients(self):
         self._require_ops()

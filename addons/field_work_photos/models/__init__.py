@@ -15,3 +15,5 @@ from . import field_document_delivery
 from . import field_finance_audit
 
 from . import field_workcard
+
+from . import field_queues
