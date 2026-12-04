@@ -31,7 +31,7 @@ class IntakeController(http.Controller):
         if request.httprequest.content_length and request.httprequest.content_length > MAX_BODY:
             return request.make_json_response({'error': 'payload_too_large'}, status=413)
         request.httprequest.max_content_length = MAX_BODY
-        raw = request.httprequest.get_data(cache=False)
+        raw = request.httprequest.get_data(cache=True)
         if len(raw) > MAX_BODY:
             return request.make_json_response({'error': 'payload_too_large'}, status=413)
         try:

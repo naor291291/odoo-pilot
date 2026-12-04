@@ -17,7 +17,7 @@
   </record>
   <record id="intake_form" model="ir.ui.view">
     <field name="name">field.automation.intake.form</field><field name="model">field.automation.intake</field>
-    <field name="arch" type="xml"><form create="0" delete="0">
+    <field name="arch" type="xml"><form create="0" delete="0" class="o_field_ui o_field_automation">
       <header>
         <button name="action_approve" string="אשר ופתח עבודה" type="object" class="oe_highlight" invisible="state in ['done','rejected']"/>
         <button name="action_open_work" string="פתח כרטיס עבודה" type="object" invisible="not lead_id"/>
@@ -37,7 +37,7 @@
           <group><field name="site_address" readonly="state in ['done','rejected']"/><field name="work_name" readonly="state in ['done','rejected']"/><field name="work_description" readonly="state in ['done','rejected']"/></group>
         </group>
         <group string="מקור והיסטוריית טיפול">
-          <group><field name="source_id"/><field name="sender"/><field name="event_id"/><field name="create_date"/><field name="attempts"/></group>
+          <group><field name="source_id"/><field name="sender"/><field name="event_id"/><field name="create_date" string="מועד קליטה"/><field name="attempts"/></group>
           <group><field name="lead_id"/><field name="approved_by"/><field name="approved_at"/>
             <field name="pdf_count" invisible="1"/>
             <button name="action_source_pdf" string="PDF מקור 1" type="object" invisible="pdf_count &lt; 1"/>
@@ -51,7 +51,7 @@
   <record id="source_list" model="ir.ui.view"><field name="name">field.automation.source.list</field><field name="model">field.automation.source</field>
     <field name="arch" type="xml"><list><field name="name"/><field name="code"/><field name="enabled"/><field name="company_id"/></list></field></record>
   <record id="source_form" model="ir.ui.view"><field name="name">field.automation.source.form</field><field name="model">field.automation.source</field>
-    <field name="arch" type="xml"><form><header><button name="action_toggle" string="הפעל / השהה קליטה" type="object" groups="field_automation.group_automation_manager"/></header>
+    <field name="arch" type="xml"><form class="o_field_ui o_field_automation"><header><button name="action_toggle" string="הפעל / השהה קליטה" type="object" groups="field_automation.group_automation_manager"/></header>
       <sheet><div class="alert alert-info">השהיה מונעת קליטה ואישור חדשים. n8n שומר הודעות לניסיון חוזר. סודות מוגדרים בסביבה, לא במסך זה.</div>
         <group><field name="name"/><field name="code"/><field name="enabled" readonly="1"/><field name="company_id"/><field name="service_user_id" options="{'no_create': True}"/></group>
         <field name="intake_ids" readonly="1"/>

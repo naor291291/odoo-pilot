@@ -29,7 +29,7 @@ class AutomationSource(models.Model):
     name = fields.Char('שם אוטומציה', required=True)
     code = fields.Char('מזהה מקור', required=True, copy=False)
     enabled = fields.Boolean('קליטה פעילה', default=False, tracking=True)
-    company_id = fields.Many2one('res.company', required=True, default=lambda s: s.env.company)
+    company_id = fields.Many2one('res.company', string='חברה', required=True, default=lambda s: s.env.company)
     service_user_id = fields.Many2one('res.users', string='חשבון שירות', required=True)
     intake_revision = fields.Integer(default=0, readonly=True)
     intake_ids = fields.One2many('field.automation.intake', 'source_id', string='היסטוריית קליטה')
@@ -76,7 +76,7 @@ class AutomationIntake(models.Model):
     _check_company_auto = True
 
     name = fields.Char('נושא', required=True, readonly=True)
-    source_id = fields.Many2one('field.automation.source', required=True, readonly=True, ondelete='restrict', check_company=True)
+    source_id = fields.Many2one('field.automation.source', string='מקור קליטה', required=True, readonly=True, ondelete='restrict', check_company=True)
     company_id = fields.Many2one(related='source_id.company_id', store=True, index=True)
     event_id = fields.Char('מזהה הודעת מקור', required=True, readonly=True, index=True)
     payload_hash = fields.Char(readonly=True)
@@ -305,5 +305,4 @@ class AutomationIntake(models.Model):
         self.ensure_one()
         self.check_access('read')
         self.lead_id.check_access('read')
-        return {'type': 'ir.actions.act_window', 'res_model': 'crm.lead', 'res_id': self.lead_id.id,
-                'view_mode': 'form', 'target': 'current'}
+        return self.lead_id.action_open_field_workspace()

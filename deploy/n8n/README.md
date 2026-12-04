@@ -9,7 +9,9 @@ One n8n Community process, SQLite, persistent `/home/node/.n8n`, 0.25 vCPU / 1 G
 No Redis, second database service, or direct access to the CRM PostgreSQL/filestore.
 SQLite is supported for single-process n8n. Do not scale this profile horizontally.
 The selected 2.50.7 release is the tested candidate, not a claim that it is the latest
-or that a production vulnerability review has been completed.
+or that a production vulnerability review has been completed. The npm audit has unresolved
+critical/high findings: this candidate is NO-GO for real data until reviewed. See
+`docs/qa/n8n-dependency-audit.csv`.
 
 Cloady read-only preview on 2026-12-04: its n8n **template** quoted **$1.39/month**
 for 0.25 vCPU, 1 GiB RAM, 5 GiB persistent storage, increasing the workspace estimate
@@ -83,3 +85,5 @@ References:
 - https://docs.n8n.io/hosting/configuration/supported-databases-settings/
 - https://docs.n8n.io/hosting/configuration/configuration-examples/encryption-key/
 - https://docs.n8n.io/hosting/cli-commands/
+
+Read-only Git preview finding (2026-12-04): selecting branch `feature/n8n-mail-intake-mvp` and root `deploy/n8n` still showed the root CRM Compose (Odoo + db, $2.78/month), not n8n. The wizard was cancelled. Root-directory controls exist, but correct subdirectory Compose discovery and its exact price have NOT been established; do not deploy that preview. A supported single-service Git configuration must be verified before any resource purchase.

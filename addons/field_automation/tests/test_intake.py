@@ -42,7 +42,8 @@ class TestAutomationIntake(TransactionCase):
         item = self.ingest(data)
         self.assertEqual(item.customer_name, 'לקוח סינתטי')
         self.assertEqual(item.state, 'review')
-        item.action_approve()
+        action = item.action_approve()
+        self.assertEqual(action['views'][0][0], self.env.ref('field_work_photos.view_field_workcard').id)
         lead = item.lead_id
         self.assertEqual(lead.field_work_queue, 'quote')
         self.assertEqual(lead.field_customer_due, 0)

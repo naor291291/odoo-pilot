@@ -5,6 +5,7 @@ Gmail/OAuth is a fixture boundary; no external email or AI provider is contacted
 """
 import base64
 import copy
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -12,10 +13,10 @@ from pathlib import Path
 import secrets
 import subprocess
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import time
-from email import policy
 from email.message import EmailMessage
-from email.parser import BytesParser
 
 import requests
 from reportlab.pdfgen.canvas import Canvas
@@ -72,14 +73,28 @@ env.cr.commit()
             mail['Subject']='SYNTHETIC — הצעת מחיר לבדיקה';mail['Message-ID']='<synthetic-mime-001@example.invalid>'
             mail.set_content('מצורפת הצעה סינתטית. אין להפיק מסמך חשבונאי.')
             mail.add_attachment(original,maintype='application',subtype='pdf',filename='synthetic-hebrew.pdf')
-            parsed=BytesParser(policy=policy.default).parsebytes(mail.as_bytes())
-            item={'json':{'id':'synthetic-provider-001','subject':str(parsed['Subject']),
-                'from':{'value':[{'address':'source@example.invalid'}]},'text':parsed.get_body(preferencelist=('plain',)).get_content()},
-                'binary':{'attachment_0':{'data':base64.b64encode(next(parsed.iter_attachments()).get_payload(decode=True)).decode(),
-                                        'mimeType':'application/pdf','fileName':'synthetic-hebrew.pdf'}}}
+            parsed=subprocess.run(['node',str(ROOT/'scripts/automation/parse_gmail_fixture.cjs')],
+                input=base64.b64encode(mail.as_bytes()).decode(),text=True,capture_output=True,check=True)
+            item=json.loads(parsed.stdout)
+            # Simulate a lost acknowledgement AFTER a successful Odoo commit. n8n
+            # must retry the same event and the CRM must not create a duplicate.
+            class FaultOnceProxy(BaseHTTPRequestHandler):
+                calls=0
+                def log_message(self, *args): pass
+                def do_POST(self):
+                    FaultOnceProxy.calls += 1
+                    response=requests.post(URL+'/field-automation/v1/email/pilot-mail',
+                        data=self.rfile.read(int(self.headers['Content-Length'])),
+                        headers={'Authorization':self.headers.get('Authorization',''),'Content-Type':'application/json'},timeout=30)
+                    first=FaultOnceProxy.calls==1
+                    self.send_response(503 if first else response.status_code)
+                    self.send_header('Content-Type','application/json');self.end_headers()
+                    self.wfile.write(b'{"error":"synthetic_lost_ack"}' if first else response.content)
+            proxy=ThreadingHTTPServer(('127.0.0.1',18070),FaultOnceProxy)
+            proxy_thread=threading.Thread(target=proxy.serve_forever,daemon=True);proxy_thread.start()
             workflow=json.loads((ROOT/'automations/n8n/workflows/mail-intake.json').read_text())
             normalize=copy.deepcopy(workflow['nodes'][2]); post=copy.deepcopy(workflow['nodes'][3])
-            post['parameters']['url']=URL+'/field-automation/v1/email/pilot-mail'
+            post['parameters']['url']='http://127.0.0.1:18070/field-automation/v1/email/pilot-mail'
             post['credentials']['httpHeaderAuth']['id']='synthetic-intake-token'
             nodes=[{'id':'start','name':'Synthetic manual start','type':'n8n-nodes-base.manualTrigger','typeVersion':1,'position':[0,0],'parameters':{}},
                    {'id':'fixture','name':'Synthetic MIME fixture','type':'n8n-nodes-base.code','typeVersion':2,'position':[200,0],
@@ -103,6 +118,8 @@ env.cr.commit()
             n8n(['import:workflow','--input='+str(tmp/'workflow.json')])
             n8n(['execute','--id=synthetic-intake-e2e'])
             n8n(['execute','--id=synthetic-intake-e2e'])
+            assert FaultOnceProxy.calls==3, 'Expected one lost-ACK retry and one replay'
+            proxy.shutdown();proxy.server_close()
             session=requests.Session()
             def rpc(path,params):
                 response=session.post(URL+path,json={'jsonrpc':'2.0','method':'call','params':params,'id':1},timeout=60)
@@ -127,9 +144,10 @@ env.cr.commit()
                     page.wait_for_url('**/odoo**',timeout=60000)
                     page.goto(URL+f'/odoo/field.automation.intake/{item["id"]}')
                     page.get_by_role('button',name='אשר ופתח עבודה',exact=True).wait_for(timeout=60000)
+                    assert page.locator('.o_field_automation').evaluate('(e) => getComputedStyle(e).direction')=='rtl'
                     page.screenshot(path=str(OUTPUT/'01-hebrew-review.png'),full_page=True)
                     page.get_by_role('button',name='אשר ופתח עבודה',exact=True).click()
-                    page.locator('.o_form_view').wait_for(timeout=30000)
+                    page.locator('.o_field_central_workcard').wait_for(timeout=30000)
                     page.wait_for_timeout(1500)
                     page.screenshot(path=str(OUTPUT/'02-created-work.png'),full_page=True)
                     assert not errors,errors
@@ -149,9 +167,30 @@ env.cr.commit()
             call('field.automation.source','action_toggle',[source])
             assert requests.post(endpoint,json={},headers={'Authorization':'Bearer '+token},timeout=10).status_code==503
             call('field.automation.source','action_toggle',[source])
-            result={'status':'PASS','n8n_version':'2.50.7','tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay',
-                'browser Hebrew login/review/approval','work queue quote','zero customer debt','original PDF exact bytes/private',
-                'missing token denied','paused source retryable','no browser JavaScript errors'],
+            # Different messages for one customer, approved concurrently, must reuse one client.
+            customer_text='שם לקוח: לקוח מקביל סינתטי\nטלפון: 0509876543\nכתובת ביצוע: רחוב בדיקה 2\nתיאור העבודה: בדיקת מקביליות'
+            def concurrent_intake(index):
+                response=requests.post(endpoint,json={'event_id':'parallel-'+str(index),'text':customer_text,
+                    'subject':'Synthetic concurrent '+str(index),'attachments':[]},
+                    headers={'Authorization':'Bearer '+token},timeout=30)
+                assert response.status_code==201,response.status_code
+                return response.json()['id']
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                parallel_ids=list(pool.map(concurrent_intake,[1,2]))
+            def concurrent_approve(record_id):
+                response=requests.post(URL+'/web/dataset/call_kw/field.automation.intake/action_approve',
+                    cookies=session.cookies.get_dict(),json={'jsonrpc':'2.0','method':'call','id':record_id,
+                    'params':{'model':'field.automation.intake','method':'action_approve','args':[[record_id]],'kwargs':{}}},timeout=45)
+                assert 'error' not in response.json(), 'Concurrent approval failed'
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(concurrent_approve,parallel_ids))
+            parallel=call('field.automation.intake','read',[parallel_ids,['state','partner_id','lead_id']])
+            assert all(row['state']=='done' for row in parallel)
+            assert parallel[0]['partner_id']==parallel[1]['partner_id']
+            assert parallel[0]['lead_id']!=parallel[1]['lead_id']
+            result={'status':'PASS','n8n_version':'2.50.7','tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
+                'browser Hebrew login/review/approval' if browser_checked else 'API approval (browser blocked)','work queue quote','zero customer debt','original PDF exact bytes/private',
+                'missing token denied','paused source retryable','no browser JavaScript errors' if browser_checked else 'browser JS not tested', 'concurrent intake and approval reuse one client'],
                 'browser':'PASS' if browser_checked else 'BLOCKED locally — CI must run browser',
                 'external_gmail':'NOT CONNECTED — MIME/provider fixture only','data':'synthetic only'}
             (OUTPUT/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')

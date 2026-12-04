@@ -9,9 +9,9 @@ Date: 2026-12-04. Development and synthetic data only. No deployment/merge/purch
   its module is 18.0.18.0.2. This feature branch is stacked on that branch, not a
   second implementation of its queue logic. Merge ordering is a release gate.
 - Live Git app `odoo-crm-git` was Running, last deployment shown 22f600f / PR #27.
-  A fresh database installed-version query was NOT obtained: Apps detail access
-  was denied and terminal input did not execute the read-only helper correctly.
-  Do not claim PR #28 or 18.0.18.0.2 is live. Production was not changed.
+  Cloady Database read-only SQL confirmed database `field_crm`, installed
+  `field_work_photos` **18.0.18.0.1**; no `field_automation` installation was returned.
+  PR #28 / 18.0.18.0.2 is not live. No Production records or configuration changed.
 - Existing CRM models, ACLs, financial methods, documents, currency and dashboard
   computations are reused, not replaced. Existing custom module version is unchanged.
 
@@ -86,9 +86,9 @@ execution history; no Odoo UI can report receipt of an event it never received.
 | Odoo model/security regression | 17 focused tests passed, 0 failures/errors |
 | Real n8n normalizer + authenticated HTTP twice | Passed on synthetic MIME/PDF fixture |
 | Hebrew details extracted from PDF alone | Passed after correcting RTL extraction |
-| Browser approval and screenshots | Pending CI; local Chromium unavailable (download returned 403) |
+| Browser approval and screenshots | PASS in GitHub Actions run 47371586650; local Chromium unavailable |
 | Live mailbox/OAuth, Cloady n8n deploy/redeploy | Not performed / requires separate approval |
-| Production installed module version | Not freshly verified; last deployed commit observed only |
+| Production installed module version | Verified read-only: field_crm / installed 18.0.18.0.1 |
 
 Focused CI: `.github/workflows/automation-mvp.yml`. Artifacts include model logs,
 synthetic-only n8n log, UI screenshots and `result.json`. Existing CRM CI is left
@@ -101,6 +101,13 @@ before external backup/tax/overages. Exact Git profile quote and immediate charg
 not yet confirmed. Existing spare capacity was not proven; do not share live CRM
 process/memory/database credentials just to avoid a small separate service.
 
+## Bugs found and fixed during acceptance
+
+- Odoo 18 request wrapper does not expose `.stream`: switched to its bounded, cached `get_data`, preserving body across transaction retries.
+- PDF reader produced visually reordered Hebrew: use a bounded local pdfminer worker for logical Unicode.
+- Generic CRM action opened the legacy seven-stage form: reuse `action_open_field_workspace()` and explicitly test the central workcard.
+- Review form reused generic LTR styling: scoped RTL and the existing field-work design, with Hebrew metadata labels.
+
 ## Release gates
 
 1. Review/merge dependency PR #28 and this feature PR separately (not authorized now).
@@ -109,3 +116,20 @@ process/memory/database credentials just to avoid a small separate service.
 4. Review existing CRM supervisor's initial installation/upgrade of this new addon.
 5. Configure a dedicated service identity, secret, reviewer and labelled test mailbox.
 6. Run synthetic live-mail acceptance + one same-app Git Redeploy before real intake.
+
+Read-only Git preview finding (2026-12-04): selecting branch `feature/n8n-mail-intake-mvp` and root `deploy/n8n` still showed the root CRM Compose (Odoo + db, $2.78/month), not n8n. The wizard was cancelled. Root-directory controls exist, but correct subdirectory Compose discovery and its exact price have NOT been established; do not deploy that preview. A supported single-service Git configuration must be verified before any resource purchase.
+
+## n8n dependency gate (npm installation, 2026-12-04)
+
+`npm audit --omit=dev` on tested n8n 2.50.7 reports 152 package-level findings:
+30 critical, 75 high, 45 moderate, 2 low. These include propagated/transitive
+findings and are NOT 152 unique CVEs or proof all paths are exploitable. See
+[n8n-dependency-audit.csv](n8n-dependency-audit.csv). Critical root dependencies
+include fast-xml-parser, form-data and tar; many propagated paths are AWS/AI nodes
+unused by this MVP. Unused is not accepted as proof of non-exploitability.
+
+No `npm audit fix --force` or downgrade was performed. The registry's current tags
+returned latest 2.50.7 / stable 2.49.9, while its proposed audit fix was 2.22.6;
+this inconsistency must be resolved against vendor advisories and the actual
+container image before deployment. For now: synthetic isolated development only,
+NO-GO for hosting with real mailbox/customer data until image/path triage and fixes.
