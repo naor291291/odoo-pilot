@@ -108,7 +108,7 @@ env.cr.commit()
                 response=session.post(URL+path,json={'jsonrpc':'2.0','method':'call','params':params,'id':1},timeout=60)
                 result=response.json()
                 if 'error' in result:raise AssertionError('Synthetic RPC failed: '+result['error'].get('message','error'))
-                return result['result']
+                return result.get('result')
             rpc('/web/session/authenticate',{'db':DB,'login':'synthetic.automation.ops','email':'reviewer@example.invalid','password':password})
             def call(model,method,args,kwargs=None):return rpc('/web/dataset/call_kw/'+model+'/'+method,{'model':model,'method':method,'args':args,'kwargs':kwargs or {}})
             items=call('field.automation.intake','search_read',[[['event_id','=','synthetic-provider-001']]],{'fields':['id','state','customer_name','site_address','work_description']})
