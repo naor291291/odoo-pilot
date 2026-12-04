@@ -68,7 +68,7 @@ execution history; no Odoo UI can report receipt of an event it never received.
   the approving dispatcher's existing ACLs and record rules.
 - Source/company cannot be reassigned after intake. Portal users cannot read drafts.
 - Same source+provider event ID is unique; a different payload with that ID is
-  rejected. PDF fingerprints flag cross-message duplicates. Approval is idempotent.
+  rejected. PDF fingerprints flag cross-message duplicates, including a repeated PDF accompanied by additional files. Approval is idempotent.
 - Odoo row locks and company-source revision writes serialize matching under
   PostgreSQL repeatable-read; transaction conflicts are retried by Odoo. No direct
   database writes are used; SQL is only used for locking. Client matching is bounded
@@ -83,8 +83,9 @@ execution history; no Odoo UI can report receipt of an event it never received.
 
 | Check | State |
 |---|---|
-| Odoo model/security regression | 17 focused tests passed, 0 failures/errors |
-| Real n8n normalizer + authenticated HTTP twice | Passed on synthetic MIME/PDF fixture |
+| Odoo model/security regression | 18 focused tests passed, 0 failures/errors |
+| Real native Gmail MIME adapter + n8n normalizer/HTTP | Passed on synthetic MIME/PDF fixture; live Gmail not connected |
+| Lost ACK, retry, concurrent approvals | Passed locally: no duplicate intake/client, separate legitimate works |
 | Hebrew details extracted from PDF alone | Passed after correcting RTL extraction |
 | Browser approval and screenshots | PASS in GitHub Actions run 47371586650; local Chromium unavailable |
 | Live mailbox/OAuth, Cloady n8n deploy/redeploy | Not performed / requires separate approval |

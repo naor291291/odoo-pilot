@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='automation-mvp-') as folder:
     out.parent.mkdir(exist_ok=True)
     out.write_text(result.stdout)
     count = len(re.findall(r'Starting TestAutomationIntake\.test_', result.stdout))
-    if result.returncode or count != 17 or not re.search(r'0 failed, 0 error\(s\)', result.stdout):
+    if result.returncode or count != 18 or not re.search(r'0 failed, 0 error\(s\)', result.stdout):
         print(result.stdout[-18000:])
         raise SystemExit(f'Failed: exit={result.returncode}, observed tests={count}')
     print(f'PASS: {count} focused automation tests, 0 failures.')

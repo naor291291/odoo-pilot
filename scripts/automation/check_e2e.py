@@ -45,7 +45,7 @@ import os
 from odoo import Command
 assert env.cr.dbname == 'automation_mvp_tests'
 env['res.lang']._activate_lang('he_IL')
-ops = env['res.users'].with_context(no_reset_password=True).create({'name':'בודק אוטומציה סינתטי','login':'synthetic.automation.ops','email':'reviewer@example.invalid','password':os.environ['SYNTHETIC_OPS_PASSWORD'],'lang':'he_IL','groups_id':[Command.set([env.ref('base.group_user').id,env.ref('field_automation.group_automation_manager').id,env.ref('base.group_partner_manager').id])]})
+ops = env['res.users'].with_context(no_reset_password=True).create({'name':'בודק אוטומציה סינתטי','login':'synthetic.automation.ops','email':'reviewer@example.invalid','password':os.environ['SYNTHETIC_OPS_PASSWORD'],'lang':'he_IL','groups_id':[Command.set([env.ref('base.group_user').id,env.ref('field_automation.group_automation_manager').id])]})
 service = env['res.users'].with_context(no_reset_password=True).create({'name':'Synthetic intake service','login':'synthetic.service','groups_id':[Command.set(env.ref('field_automation.group_automation_service').ids)]})
 env['field.automation.source'].create({'name':'מייל בדיקה סינתטי','code':'pilot-mail','enabled':True,'service_user_id':service.id,'company_id':env.company.id})
 env.cr.commit()

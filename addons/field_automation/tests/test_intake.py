@@ -26,7 +26,7 @@ class TestAutomationIntake(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.ops = new_test_user(cls.env, login='intake_ops', groups='field_work_photos.group_field_dispatcher,base.group_partner_manager')
+        cls.ops = new_test_user(cls.env, login='intake_ops', groups='field_work_photos.group_field_dispatcher')
         cls.service = new_test_user(cls.env, login='intake_service', groups='field_automation.group_automation_service')
         # Service is not an interactive internal or portal account.
         cls.service.groups_id = [Command.set(cls.env.ref('field_automation.group_automation_service').ids)]
@@ -183,3 +183,13 @@ class TestAutomationIntake(TransactionCase):
         self.service.groups_id = [Command.link(self.env.ref('field_work_photos.group_field_finance').id)]
         with self.assertRaises(ValidationError):
             self.source._check_source()
+
+    def test_repeated_pdf_with_an_extra_attachment_is_flagged(self):
+        data = payload('first-set')
+        first = self.ingest(data)
+        data['event_id'] = 'extended-set'
+        data['attachments'].append({'name': 'extra.pdf', 'data': base64.b64encode(pdf_bytes()).decode()})
+        second = self.ingest(data)
+        self.assertEqual(second.duplicate_id, first)
+        with self.assertRaises(ValidationError):
+            second.action_approve()

@@ -3,6 +3,7 @@ import hashlib
 import re
 
 from odoo import api, fields, models
+from odoo.osv import expression
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tools.pdf import PdfReaderBase
 
@@ -98,6 +99,7 @@ class AutomationIntake(models.Model):
     lead_id = fields.Many2one('crm.lead', string='כרטיס העבודה', check_company=True, readonly=True)
     pdf_count = fields.Integer(compute='_compute_pdf_count', string='מסמכי מקור')
     pdf_digest = fields.Char(readonly=True, index=True)
+    pdf_hashes = fields.Text(readonly=True)
     duplicate_id = fields.Many2one('field.automation.intake', string='חשד למסמך שכבר נקלט', readonly=True, check_company=True)
     approved_by = fields.Many2one('res.users', string='אושר על ידי', readonly=True)
     approved_at = fields.Datetime('מועד אישור', readonly=True)
@@ -180,12 +182,13 @@ class AutomationIntake(models.Model):
                 errors.append('לא ניתן לפענח PDF. בדקו קובץ תקין, ללא סיסמה, עד 20 עמודים ו־8MB בסך הכול.')
         values, warnings = extract('\n'.join(texts)[:MAX_TEXT])
         fingerprint = hashlib.sha256('|'.join(sorted(hashes)).encode()).hexdigest() if hashes else False
-        duplicate = self.search([('company_id', '=', self.company_id.id), ('pdf_digest', '=', fingerprint),
-                                 ('id', '!=', self.id)], limit=1) if fingerprint else self.browse()
+        duplicate_domain = expression.AND([[('company_id', '=', self.company_id.id), ('id', '!=', self.id),
+            ('state', '!=', 'rejected')], expression.OR([[('pdf_hashes', 'like', h)] for h in hashes])]) if hashes else []
+        duplicate = self.search(duplicate_domain, order='id', limit=1) if hashes else self.browse()
         # No candidate/customer search is performed with the service user's identity.
         cleared = {key: False for key in EDITABLE}
         cleared.update(values)
-        self._set(dict(cleared, extracted_text='\n'.join(texts)[:MAX_TEXT], pdf_digest=fingerprint,
+        self._set(dict(cleared, extracted_text='\n'.join(texts)[:MAX_TEXT], pdf_digest=fingerprint, pdf_hashes='\n'.join(sorted(hashes)),
                        duplicate_id=duplicate.id, diagnostic='\n'.join(errors + warnings),
                        state='error' if errors or warnings else 'review', attempts=self.attempts + 1))
 

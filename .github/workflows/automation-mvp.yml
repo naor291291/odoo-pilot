@@ -41,7 +41,7 @@ jobs:
           git -C "$RUNNER_TEMP/odoo" fetch --depth=1 origin 2bca6c8c87fc5d8e74ad5be26f22013938f5edc9
           git -C "$RUNNER_TEMP/odoo" checkout --detach FETCH_HEAD
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q -r "$RUNNER_TEMP/odoo/requirements.txt" playwright
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r "$RUNNER_TEMP/odoo/requirements.txt" playwright bandit==1.9.4
           "$RUNNER_TEMP/venv/bin/pip" install -q --no-deps --require-hashes --only-binary=:all: -r scripts/security/runtime-overrides.txt -r scripts/automation/requirements.txt
           "$RUNNER_TEMP/venv/bin/python" scripts/security/patch_pypdf2.py
           npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund n8n@2.50.7 > "$RUNNER_TEMP/n8n-install.log" 2>&1
@@ -58,6 +58,7 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           "$RUNNER_TEMP/venv/bin/python" scripts/automation/build_workflow.py
           git diff --exit-code -- automations/n8n/workflows/mail-intake.json deploy/n8n/workflows/mail-intake.json
+          "$RUNNER_TEMP/venv/bin/bandit" -r addons/field_automation -x addons/field_automation/tests -ll --confidence-level medium
           "$RUNNER_TEMP/venv/bin/python" scripts/automation/run_ci.py
       - name: Save synthetic-only acceptance evidence
         if: always()
