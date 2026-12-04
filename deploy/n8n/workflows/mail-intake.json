@@ -1,0 +1,179 @@
+{
+  "id": "field-mail-intake-mvp",
+  "name": "קליטת מייל ל־CRM — אישור אנושי",
+  "active": false,
+  "nodes": [
+    {
+      "id": "poll",
+      "name": "בדיקת מייל כל חמש דקות",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gmail",
+      "name": "מיילים שטרם נקלטו",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "simple": false,
+        "filters": {
+          "q": "label:CRM-Automation -label:CRM-Imported"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_GMAIL_CREDENTIAL",
+          "name": "CRM intake mailbox"
+        }
+      }
+    },
+    {
+      "id": "normalize",
+      "name": "הכנת הודעה וקובצי מקור",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Shared by the Gmail workflow and the synthetic MIME acceptance test.\nconst result = [];\nfor (const [i, item] of $input.all().entries()) {\n  const mail = item.json;\n  const eventId = mail.id; // Gmail immutable message ID, scoped by the configured source/mailbox.\n  if (!eventId || typeof eventId !== 'string') throw new Error('Missing stable provider message ID');\n  const attachments = [];\n  let total = 0;\n  for (const [key, file] of Object.entries(item.binary || {})) {\n    // Ignore inline signatures/images; PDF is the only supported MVP business attachment.\n    if (!(file.fileName || '').toLowerCase().endsWith('.pdf')) continue;\n    const buffer = await this.helpers.getBinaryDataBuffer(i, key);\n    total += buffer.length;\n    if (total > 8 * 1024 * 1024 || attachments.length >= 3) throw new Error('PDF attachment limit exceeded');\n    attachments.push({name: file.fileName, data: buffer.toString('base64')});\n  }\n  result.push({json: {\n    event_id: eventId,\n    subject: String(mail.subject || '').slice(0, 300),\n    sender: String(mail.from?.value?.[0]?.address || '').slice(0, 320),\n    text: String(mail.text || '').slice(0, 40000),\n    attachments,\n  }, pairedItem: {item: i}});\n}\nreturn result;\n"
+      }
+    },
+    {
+      "id": "odoo",
+      "name": "קליטה מאומתת ב־Odoo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://CONFIGURE_ODOO_HOST/field-automation/v1/email/pilot-mail",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_ODOO_CREDENTIAL",
+          "name": "Odoo intake bearer"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "ack",
+      "name": "סימון נקלט רק לאחר אישור Odoo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('הכנת הודעה וקובצי מקור').item.json.event_id }}",
+        "labelIds": [
+          "CONFIGURE_IMPORTED_LABEL_ID"
+        ]
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_GMAIL_CREDENTIAL",
+          "name": "CRM intake mailbox"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "בדיקת מייל כל חמש דקות": {
+      "main": [
+        [
+          {
+            "node": "מיילים שטרם נקלטו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מיילים שטרם נקלטו": {
+      "main": [
+        [
+          {
+            "node": "הכנת הודעה וקובצי מקור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הכנת הודעה וקובצי מקור": {
+      "main": [
+        [
+          {
+            "node": "קליטה מאומתת ב־Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קליטה מאומתת ב־Odoo": {
+      "main": [
+        [
+          {
+            "node": "סימון נקלט רק לאחר אישור Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "executionTimeout": 120
+  },
+  "pinData": {},
+  "tags": []
+}

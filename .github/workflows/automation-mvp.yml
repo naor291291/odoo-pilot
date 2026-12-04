@@ -1,0 +1,68 @@
+name: Automation MVP synthetic acceptance
+on:
+  pull_request:
+    paths:
+      - 'addons/field_automation/**'
+      - 'automations/**'
+      - 'scripts/automation/**'
+      - 'deploy/n8n/**'
+      - '.github/workflows/automation-mvp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: automation_test
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: postgres
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U automation_test -d postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated Odoo and n8n test runtimes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libldap2-dev libsasl2-dev libpq-dev fonts-dejavu-core
+          git init "$RUNNER_TEMP/odoo"
+          git -C "$RUNNER_TEMP/odoo" remote add origin https://github.com/odoo/odoo.git
+          git -C "$RUNNER_TEMP/odoo" fetch --depth=1 origin 2bca6c8c87fc5d8e74ad5be26f22013938f5edc9
+          git -C "$RUNNER_TEMP/odoo" checkout --detach FETCH_HEAD
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r "$RUNNER_TEMP/odoo/requirements.txt" playwright
+          "$RUNNER_TEMP/venv/bin/pip" install -q --no-deps --require-hashes --only-binary=:all: -r scripts/security/runtime-overrides.txt -r scripts/automation/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" scripts/security/patch_pypdf2.py
+          npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund n8n@2.50.7 > "$RUNNER_TEMP/n8n-install.log" 2>&1
+      - name: Run focused models and real n8n/browser acceptance
+        env:
+          ALLOW_SYNTHETIC_AUTOMATION_TESTS: '1'
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: automation_test
+          PGPASSWORD: synthetic_ci_only
+        run: |
+          export ODOO_SOURCE="$RUNNER_TEMP/odoo"
+          export AUTOMATION_TEST_N8N="$RUNNER_TEMP/n8n/node_modules/.bin/n8n"
+          export CHROME_BIN="$(command -v google-chrome)"
+          "$RUNNER_TEMP/venv/bin/python" scripts/automation/build_workflow.py
+          git diff --exit-code -- automations/n8n/workflows/mail-intake.json deploy/n8n/workflows/mail-intake.json
+          "$RUNNER_TEMP/venv/bin/python" scripts/automation/run_ci.py
+      - name: Save synthetic-only acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: automation-mvp-synthetic-evidence
+          path: .local-data/automation-evidence/
+          retention-days: 14
