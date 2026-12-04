@@ -87,7 +87,7 @@ execution history; no Odoo UI can report receipt of an event it never received.
 | Real native Gmail MIME adapter + n8n normalizer/HTTP | Passed on synthetic MIME/PDF fixture; live Gmail not connected |
 | Lost ACK, retry, concurrent approvals | Passed locally: no duplicate intake/client, separate legitimate works |
 | Hebrew details extracted from PDF alone | Passed after correcting RTL extraction |
-| Browser approval and screenshots | PASS in GitHub Actions run 47371586650; local Chromium unavailable |
+| Browser approval and screenshots | PASS in GitHub Actions run 47373941505 at code commit 2f506965; local Chromium unavailable |
 | Live mailbox/OAuth, Cloady n8n deploy/redeploy | Not performed / requires separate approval |
 | Production installed module version | Verified read-only: field_crm / installed 18.0.18.0.1 |
 
@@ -134,3 +134,15 @@ returned latest 2.50.7 / stable 2.49.9, while its proposed audit fix was 2.22.6;
 this inconsistency must be resolved against vendor advisories and the actual
 container image before deployment. For now: synthetic isolated development only,
 NO-GO for hosting with real mailbox/customer data until image/path triage and fixes.
+
+## Final CI disposition — 2026-12-04
+
+Code commit `2f506965`:
+- [MVP acceptance](https://github.com/naor291291/odoo-pilot/actions/runs/47373941505): PASS, 18 focused model/permission tests plus real n8n/native Gmail MIME fixture/browser approval. Reviewer uses Dispatcher without an extra Contacts Manager grant.
+- [Synthetic screenshots and logs](https://github.com/naor291291/odoo-pilot/actions/runs/47373941505/artifacts/15862061377), retained until 2026-12-18.
+- [Security workflow](https://github.com/naor291291/odoo-pilot/actions/runs/47373941589): PASS. This does not clear the separate n8n dependency release gate above.
+- [Existing CRM workflow](https://github.com/naor291291/odoo-pilot/actions/runs/47373941777): FAIL. All 269 Odoo model tests passed, but `scripts/check_crm_ui.py:230` failed to open the central workcard after Enter on the today-agenda button at mobile width. The same failure occurred in run 47373245469. This suite does not install field_automation; the new addon's browser-to-workcard test passes. The inherited CRM navigation failure remains open, not waived or hidden. Subsequent backup/restore and visual-report steps were skipped by CI.
+
+PR #29 remains draft: synthetic MVP demonstrated, not ready for merge/deployment. Resolve the inherited navigation failure in the queue/CRM baseline, the n8n dependency gate and Git hosting discovery before release. Live Gmail delivery/OAuth, scanned-PDF OCR and external integrations remain untested or intentionally deferred. No Production changes or charges occurred.
+
+This final evidence update changes documentation only; CI is not rerun for it. The tested executable code remains 2f506965.
