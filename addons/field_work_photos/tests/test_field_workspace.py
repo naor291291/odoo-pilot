@@ -236,12 +236,12 @@ class TestFieldWorkspace(TransactionCase):
         work = self.lead()
         action = dashboard.action_today()
         self.assertEqual(action['views'][0][1], 'kanban')
-        Task = self.env['project.task'].with_user(self.ops)
+        Lead = self.env['crm.lead'].with_user(self.ops)
         # Update through the governed lead only, preserving task/lead consistency.
         for stamp, included in [(start - timedelta(seconds=1), False), (start, True),
                                 (end - timedelta(seconds=1), True), (end, False)]:
             work.field_visit_at = stamp
-            self.assertEqual(work.field_task_ids.id in Task.search(action['domain']).ids, included)
+            self.assertEqual(work.id in Lead.search(action['domain']).ids, included)
 
     def test_hub_attention_contains_due_and_future_pending_but_not_future_drafts(self):
         dashboard = self.env['field.work.dashboard'].with_user(self.ops).create({})
