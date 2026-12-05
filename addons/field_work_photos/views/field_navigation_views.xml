@@ -2,7 +2,7 @@
 <odoo>
     <record id="view_field_work_today" model="ir.ui.view">
         <field name="name">crm.lead.field.today</field><field name="model">crm.lead</field>
-        <field name="arch" type="xml"><kanban create="false" edit="false" delete="false" records_draggable="false" default_order="field_visit_at asc, id asc" class="o_field_ui o_field_agenda"><templates><t t-name="card">
+        <field name="arch" type="xml"><kanban create="false" edit="false" delete="false" records_draggable="false" default_order="field_visit_at asc, id asc" js_class="field_work_agenda" class="o_field_ui o_field_agenda"><templates><t t-name="card">
             <p class="o_field_agenda_time"><field name="field_visit_at" widget="datetime" options="{'show_seconds': False}" class="o_field_numeric"/></p>
             <h2><field name="partner_id"/></h2><p><field name="name"/></p><p><field name="field_site_address"/></p>
             <p><field name="field_contractor_id"/><field name="field_worker_id" invisible="field_contractor_id"/></p>

@@ -146,3 +146,12 @@ Code commit `2f506965`:
 PR #29 remains draft: synthetic MVP demonstrated, not ready for merge/deployment. Resolve the inherited navigation failure in the queue/CRM baseline, the n8n dependency gate and Git hosting discovery before release. Live Gmail delivery/OAuth, scanned-PDF OCR and external integrations remain untested or intentionally deferred. No Production changes or charges occurred.
 
 This final evidence update changes documentation only; CI is not rerun for it. The tested executable code remains 2f506965.
+
+## Scope extension — 2026-12-05
+
+The current work extends the same two models to Gmail + WhatsApp. See
+[WhatsApp MVP implementation, account requirements and costs](whatsapp-mvp.md).
+The previous Gmail-only scope and 152-package audit snapshot above are historical;
+the current audit is 158 package-level findings (30 critical / 78 high), with direct
+advisory/path triage in [n8n-root-advisory-triage.csv](n8n-root-advisory-triage.csv).
+No real-data deployment is approved. Final executable test results are in PR #29.

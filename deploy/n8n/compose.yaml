@@ -31,6 +31,7 @@ services:
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
       EXECUTIONS_DATA_SAVE_ON_ERROR: all
       EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: 'false'
+      NODES_INCLUDE: '["n8n-nodes-base.scheduleTrigger", "n8n-nodes-base.manualTrigger", "n8n-nodes-base.gmail", "n8n-nodes-base.code", "n8n-nodes-base.httpRequest"]'
       NODES_EXCLUDE: '["n8n-nodes-base.executeCommand", "n8n-nodes-base.readWriteFile", "n8n-nodes-base.localFileTrigger"]'
     volumes:
       - n8n-data:/home/node/.n8n

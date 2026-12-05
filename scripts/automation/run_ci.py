@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='automation-ci-') as folder:
         run=subprocess.run(command+['-c',str(conf),'-i','field_automation','--test-enable',
             '--test-tags=/field_automation','--stop-after-init','--log-level=test'],stdout=log,stderr=log)
     result=(output/'model-tests.log').read_text()
-    count=len(re.findall(r'Starting TestAutomationIntake\.test_',result))
+    count=len(re.findall(r'Starting TestAutomation\w+\.test_',result))
     assert run.returncode==0 and count>=15 and '0 failed, 0 error(s)' in result, 'Focused tests failed; inspect artifact'
     print(f'PASS: {count} Odoo model/permission tests')
     subprocess.run([sys.executable,str(ROOT/'scripts/automation/check_e2e.py')],check=True,env=dict(os.environ,

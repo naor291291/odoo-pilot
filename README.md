@@ -324,3 +324,5 @@ The optional `field_automation` addon and inactive n8n workflow provide human-re
 Hebrew intake without creating financial debt. See [MVP scope and evidence](docs/qa/n8n-mvp.md)
 and [Git hosting candidate and rollout gates](deploy/n8n/README.md). This feature is
 not installed or enabled in Production.
+
+Gmail + WhatsApp automation MVP (development only): [scope, setup and release gates](docs/qa/whatsapp-mvp.md).

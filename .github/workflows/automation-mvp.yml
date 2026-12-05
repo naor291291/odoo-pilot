@@ -57,7 +57,7 @@ jobs:
           export AUTOMATION_TEST_N8N="$RUNNER_TEMP/n8n/node_modules/.bin/n8n"
           export CHROME_BIN="$(command -v google-chrome)"
           "$RUNNER_TEMP/venv/bin/python" scripts/automation/build_workflow.py
-          git diff --exit-code -- automations/n8n/workflows/mail-intake.json deploy/n8n/workflows/mail-intake.json
+          git diff --exit-code -- automations/n8n/workflows deploy/n8n/workflows
           "$RUNNER_TEMP/venv/bin/bandit" -r addons/field_automation -x addons/field_automation/tests -ll --confidence-level medium
           "$RUNNER_TEMP/venv/bin/python" scripts/automation/run_ci.py
       - name: Save synthetic-only acceptance evidence

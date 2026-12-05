@@ -59,12 +59,12 @@ def validate_payload(payload):
         raise ValueError('חסר מזהה הודעה קבוע מהמקור.')
     attachments = payload.get('attachments', [])
     if not isinstance(attachments, list) or len(attachments) > 3:
-        raise ValueError('אפשר לצרף עד שלושה קובצי PDF להודעה.')
+        raise ValueError('אפשר לצרף עד שלושה קבצים להודעה.')
     for item in attachments:
         if not isinstance(item, dict) or set(item) != {'name', 'data'}:
             raise ValueError('מבנה קובץ לא תקין.')
-        if not isinstance(item['name'], str) or not item['name'].lower().endswith('.pdf') or len(item['name']) > 180 or '/' in item['name'] or '\\' in item['name']:
-            raise ValueError('נדרש שם קובץ PDF ללא נתיב.')
+        if not isinstance(item['name'], str) or not item['name'].lower().endswith(('.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt', '.docx')) or len(item['name']) > 180 or re.search(r'[\x00-\x1f\x7f]', item['name']) or '/' in item['name'] or '\\' in item['name']:
+            raise ValueError('נדרש שם קובץ נתמך ללא נתיב.')
         if not isinstance(item['data'], str):
             raise ValueError('קידוד קובץ לא תקין.')
     encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()

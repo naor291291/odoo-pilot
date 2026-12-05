@@ -5,7 +5,8 @@ import os
 from odoo import http
 from odoo.exceptions import AccessError, ValidationError
 from odoo.http import request
-from ..extraction import MAX_BODY, decode_pdf
+from ..extraction import MAX_BODY
+from ..media import decode_file
 from ..models.intake import SERVICE, OPS
 from odoo.tools.pdf import PdfReaderBase
 
@@ -19,7 +20,7 @@ class IntakeController(http.Controller):
             return request.make_json_response({'error': 'unauthorized'}, status=401)
         # This sudo only resolves a configured source, never arbitrary target business records.
         source = request.env['field.automation.source'].sudo().search([('code', '=', source_code)], limit=1)
-        if not source:
+        if not source or source.channel != 'email':
             return request.make_json_response({'error': 'unknown_source'}, status=404)
         user = source.service_user_id
         if (not user.active or not user.has_group(SERVICE) or source.company_id not in user.company_ids
@@ -59,10 +60,10 @@ class IntakeController(http.Controller):
             if index < 0 or index >= len(parts):
                 return request.not_found()
             part = parts[index]
-            raw, _ = decode_pdf(part['data'], PdfReaderBase)
+            raw, mime, _ = decode_file(part)
         except Exception:
             # Invalid original files must never expose parser details.
             return request.not_found()
-        return request.make_response(raw, headers=[('Content-Type', 'application/pdf'),
+        return request.make_response(raw, headers=[('Content-Type', mime),
             ('Content-Disposition', http.content_disposition(part['name'])),
             ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')])

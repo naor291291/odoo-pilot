@@ -1,0 +1,116 @@
+{
+  "id": "field-whatsapp-intake-mvp",
+  "name": "קליטת WhatsApp ל־CRM — אישור אנושי",
+  "active": false,
+  "nodes": [
+    {
+      "id": "poll-wa",
+      "name": "עיבוד WhatsApp כל דקה",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pending-wa",
+      "name": "הודעות WhatsApp שממתינות לעיבוד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://CONFIGURE_ODOO_HOST/field-automation/v1/whatsapp/pilot-whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_WHATSAPP_INTAKE_CREDENTIAL",
+          "name": "Odoo WhatsApp intake bearer"
+        }
+      }
+    },
+    {
+      "id": "process-wa",
+      "name": "חילוץ מאובטח והכנה לאישור",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://CONFIGURE_ODOO_HOST/field-automation/v1/whatsapp/pilot-whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({id: $json.id}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_WHATSAPP_INTAKE_CREDENTIAL",
+          "name": "Odoo WhatsApp intake bearer"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "עיבוד WhatsApp כל דקה": {
+      "main": [
+        [
+          {
+            "node": "הודעות WhatsApp שממתינות לעיבוד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הודעות WhatsApp שממתינות לעיבוד": {
+      "main": [
+        [
+          {
+            "node": "חילוץ מאובטח והכנה לאישור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "executionTimeout": 600
+  },
+  "pinData": {},
+  "tags": []
+}

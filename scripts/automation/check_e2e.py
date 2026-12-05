@@ -39,7 +39,8 @@ def main():
     assert 'db_name = automation_mvp_tests' in config and 'http_port = 18069' in config
     assert 'dbfilter = ^automation_mvp_tests$' in config
     token, password = secrets.token_urlsafe(36), secrets.token_urlsafe(24)
-    env = dict(os.environ, FIELD_AUTOMATION_TOKEN_PILOT_MAIL=token)
+    secret = secrets.token_hex(32)
+    env = dict(os.environ, FIELD_AUTOMATION_TOKEN_PILOT_MAIL=token, FIELD_AUTOMATION_TOKEN_PILOT_WHATSAPP=token, FIELD_WORK_DELIVERY_DB=DB, FIELD_WORK_DELIVERY_COMPANY='1', FIELD_WORK_WHATSAPP_APP_SECRET=secret, FIELD_WORK_WHATSAPP_PHONE_ID='987654000', FIELD_WORK_WHATSAPP_INBOUND='1', FIELD_AUTOMATION_META_VERSION='v25.0', FIELD_AUTOMATION_META_TOKEN_PILOT_WHATSAPP='synthetic-only')
     fixture = '''
 import os
 from odoo import Command
@@ -48,13 +49,15 @@ env['res.lang']._activate_lang('he_IL')
 ops = env['res.users'].with_context(no_reset_password=True).create({'name':'בודק אוטומציה סינתטי','login':'synthetic.automation.ops','email':'reviewer@example.invalid','password':os.environ['SYNTHETIC_OPS_PASSWORD'],'lang':'he_IL','groups_id':[Command.set([env.ref('base.group_user').id,env.ref('field_automation.group_automation_manager').id])]})
 service = env['res.users'].with_context(no_reset_password=True).create({'name':'Synthetic intake service','login':'synthetic.service','groups_id':[Command.set(env.ref('field_automation.group_automation_service').ids)]})
 env['field.automation.source'].create({'name':'מייל בדיקה סינתטי','code':'pilot-mail','enabled':True,'service_user_id':service.id,'company_id':env.company.id})
+env['field.automation.source'].create({'name':'WhatsApp בדיקה סינתטי','code':'pilot-whatsapp','channel':'whatsapp','phone_number_id':'987654000','enabled':True,'service_user_id':service.id,'company_id':env.company.id})
 env.cr.commit()
 '''
     with (OUTPUT/'runtime.log').open('w') as log, tempfile.TemporaryDirectory(prefix='n8n-acceptance-') as tmp:
         tmp = Path(tmp)
         subprocess.run(odoo+['shell','-c',conf,'--no-http'], input=fixture, text=True,
             env=dict(env,SYNTHETIC_OPS_PASSWORD=password), stdout=log, stderr=log, check=True)
-        server = subprocess.Popen(odoo+['-c',conf],env=env,stdout=log,stderr=log)
+        (tmp/'meta').mkdir()
+        server = subprocess.Popen([odoo[0], str(ROOT/'scripts/automation/synthetic_odoo_server.py'),'-c',conf],env=dict(env, SYNTHETIC_META_MEDIA=str(tmp/'meta')),stdout=log,stderr=log)
         try:
             for _ in range(90):
                 try:
@@ -107,7 +110,7 @@ env.cr.commit()
             credential_file=tmp/'credentials.json';credential_file.write_text(json.dumps(credentials));credential_file.chmod(0o600)
             nenv=dict(os.environ,N8N_USER_FOLDER=str(tmp/'user'),N8N_ENCRYPTION_KEY=secrets.token_hex(32),
                 N8N_DIAGNOSTICS_ENABLED='false',N8N_VERSION_NOTIFICATIONS_ENABLED='false',N8N_TEMPLATES_ENABLED='false',
-                N8N_RUNNERS_ENABLED='false',N8N_LOG_LEVEL='warn',N8N_BLOCK_ENV_ACCESS_IN_NODE='true')
+                NODES_INCLUDE=json.dumps(['n8n-nodes-base.scheduleTrigger','n8n-nodes-base.manualTrigger','n8n-nodes-base.gmail','n8n-nodes-base.code','n8n-nodes-base.httpRequest']),N8N_RUNNERS_ENABLED='false',N8N_LOG_LEVEL='warn',N8N_BLOCK_ENV_ACCESS_IN_NODE='true')
             binary=os.environ['AUTOMATION_TEST_N8N']
             def n8n(args):
                 r=subprocess.run([binary]+args,env=nenv,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
@@ -188,7 +191,26 @@ env.cr.commit()
             assert all(row['state']=='done' for row in parallel)
             assert parallel[0]['partner_id']==parallel[1]['partner_id']
             assert parallel[0]['lead_id']!=parallel[1]['lead_id']
-            result={'status':'PASS','n8n_version':'2.50.7','tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
+            def approve_whatsapp_in_browser(record_id):
+                with sync_playwright() as p:
+                    browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'),headless=True,args=['--no-sandbox'])
+                    page=browser.new_page(viewport={'width':1440,'height':1000});errors=[]
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    page.goto(URL+'/web/login');page.locator('#login').fill('synthetic.automation.ops');page.locator('#password').fill(password)
+                    page.get_by_role('button',name='Log in',exact=True).click()
+                    page.wait_for_url('**/odoo**',timeout=60000)
+                    page.goto(URL+f'/odoo/field.automation.intake/{record_id}')
+                    page.get_by_role('button',name='אשר ופתח עבודה',exact=True).wait_for(timeout=60000)
+                    assert page.locator('.o_field_automation').evaluate('(e) => getComputedStyle(e).direction')=='rtl'
+                    page.screenshot(path=str(OUTPUT/'03-whatsapp-review.png'),full_page=True)
+                    page.get_by_role('button',name='אשר ופתח עבודה',exact=True).click()
+                    page.locator('.o_field_central_workcard').wait_for(timeout=30000)
+                    page.screenshot(path=str(OUTPUT/'04-whatsapp-created-work.png'),full_page=True)
+                    assert not errors,errors
+                    browser.close()
+            from check_whatsapp_e2e import run as check_whatsapp
+            wa_checks=check_whatsapp(root=ROOT,tmp=tmp,url=URL,token=token,secret=secret,original_pdf=original,call=call,n8n=n8n,lead=lead,browser_approve=approve_whatsapp_in_browser if browser_checked else None)
+            result={'whatsapp':wa_checks,'status':'PASS','n8n_version':'2.50.7','tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
                 'browser Hebrew login/review/approval' if browser_checked else 'API approval (browser blocked)','work queue quote','zero customer debt','original PDF exact bytes/private',
                 'missing token denied','paused source retryable','no browser JavaScript errors' if browser_checked else 'browser JS not tested', 'concurrent intake and approval reuse one client'],
                 'browser':'PASS' if browser_checked else 'BLOCKED locally — CI must run browser',

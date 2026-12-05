@@ -87,3 +87,14 @@ References:
 - https://docs.n8n.io/hosting/cli-commands/
 
 Read-only Git preview finding (2026-12-04): selecting branch `feature/n8n-mail-intake-mvp` and root `deploy/n8n` still showed the root CRM Compose (Odoo + db, $2.78/month), not n8n. The wizard was cancelled. Root-directory controls exist, but correct subdirectory Compose discovery and its exact price have NOT been established; do not deploy that preview. A supported single-service Git configuration must be verified before any resource purchase.
+
+### Gmail + WhatsApp extension
+
+Both inactive workflows in `workflows/` share Odoo's intake and review UI. The Meta
+callback terminates at the existing Odoo signature controller; n8n polls scoped
+IDs and invokes processing. Import and activate `whatsapp-intake.json` only after
+approved account setup and release gates. Meta secrets stay in Odoo, never workflow
+exports. [Configuration, Coexistence and pricing](../../docs/qa/whatsapp-mvp.md).
+Only the five required node types are allowed in the candidate runtime. This does
+not clear the outstanding dependency/image security gate. No Cloady Git deployment
+or charge has been verified for this service.

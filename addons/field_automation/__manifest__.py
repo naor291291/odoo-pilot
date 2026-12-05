@@ -1,6 +1,6 @@
 {
     'name': 'אוטומציות קליטת פניות',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.0',
     'license': 'LGPL-3',
     'depends': ['field_work_photos'],
     'external_dependencies': {'python': ['pdfminer']},

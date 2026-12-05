@@ -32,3 +32,26 @@ workflow={'id':'field-mail-intake-mvp','name':'קליטת מייל ל־CRM — �
 bundle = ROOT/'deploy/n8n/workflows'
 bundle.mkdir(parents=True, exist_ok=True)
 (bundle/'mail-intake.json').write_text(json.dumps(workflow,ensure_ascii=False,indent=2)+'\n')
+
+# Meta callbacks terminate at the existing signature-verified Odoo controller.
+# n8n sees only intake IDs/states; Graph media credentials and customer content stay in Odoo.
+wa_nodes = [
+ {'id':'poll-wa','name':'עיבוד WhatsApp כל דקה','type':'n8n-nodes-base.scheduleTrigger','typeVersion':1.2,'position':[0,0],
+  'parameters':{'rule':{'interval':[{'field':'minutes','minutesInterval':1}]}}},
+ {'id':'pending-wa','name':'הודעות WhatsApp שממתינות לעיבוד','type':'n8n-nodes-base.httpRequest','typeVersion':4.2,'position':[250,0],
+  'parameters':{'method':'GET','url':'https://CONFIGURE_ODOO_HOST/field-automation/v1/whatsapp/pilot-whatsapp',
+                'authentication':'genericCredentialType','genericAuthType':'httpHeaderAuth','options':{'timeout':30000}},
+  'credentials':{'httpHeaderAuth':{'id':'CONFIGURE_WHATSAPP_INTAKE_CREDENTIAL','name':'Odoo WhatsApp intake bearer'}}},
+ {'id':'process-wa','name':'חילוץ מאובטח והכנה לאישור','type':'n8n-nodes-base.httpRequest','typeVersion':4.2,'position':[500,0],
+  'parameters':{'method':'POST','url':'https://CONFIGURE_ODOO_HOST/field-automation/v1/whatsapp/pilot-whatsapp',
+                'authentication':'genericCredentialType','genericAuthType':'httpHeaderAuth','sendBody':True,
+                'specifyBody':'json','jsonBody':'={{ JSON.stringify({id: $json.id}) }}','options':{'timeout':60000}},
+  'credentials':{'httpHeaderAuth':{'id':'CONFIGURE_WHATSAPP_INTAKE_CREDENTIAL','name':'Odoo WhatsApp intake bearer'}},
+  'retryOnFail':True,'maxTries':3,'waitBetweenTries':5000},
+]
+wa={'id':'field-whatsapp-intake-mvp','name':'קליטת WhatsApp ל־CRM — אישור אנושי','active':False,'nodes':wa_nodes,
+ 'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(wa_nodes,wa_nodes[1:])},
+ 'settings':{'executionOrder':'v1','saveDataSuccessExecution':'none','saveDataErrorExecution':'all',
+             'saveManualExecutions':False,'executionTimeout':600},'pinData':{},'tags':[]}
+for path in (ROOT/'automations/n8n/workflows/whatsapp-intake.json',bundle/'whatsapp-intake.json'):
+    path.write_text(json.dumps(wa,ensure_ascii=False,indent=2)+'\n')
