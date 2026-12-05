@@ -32,7 +32,7 @@ class AutomationSource(models.Model):
 
     name = fields.Char('שם אוטומציה', required=True)
     code = fields.Char('מזהה מקור', required=True, copy=False)
-    channel = fields.Selection([('email', 'Gmail'), ('whatsapp', 'WhatsApp')], default='email', required=True)
+    channel = fields.Selection([('email', 'Gmail'), ('whatsapp', 'WhatsApp')], string='ערוץ קליטה', default='email', required=True)
     phone_number_id = fields.Char('מזהה מספר Meta', copy=False)
     enabled = fields.Boolean('קליטה פעילה', default=False, tracking=True)
     company_id = fields.Many2one('res.company', string='חברה', required=True, default=lambda s: s.env.company)
