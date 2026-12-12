@@ -43,7 +43,7 @@ def main():
     env = dict(os.environ, FIELD_AUTOMATION_TOKEN_PILOT_MAIL=token, FIELD_AUTOMATION_TOKEN_PILOT_WHATSAPP=token, FIELD_WORK_DELIVERY_DB=DB, FIELD_WORK_DELIVERY_COMPANY='1', FIELD_WORK_WHATSAPP_APP_SECRET=secret, FIELD_WORK_WHATSAPP_PHONE_ID='987654000', FIELD_WORK_WHATSAPP_INBOUND='1', FIELD_AUTOMATION_META_VERSION='v25.0', FIELD_AUTOMATION_META_TOKEN_PILOT_WHATSAPP='synthetic-only')
     direct = not os.environ.get('AUTOMATION_TEST_N8N')
     if direct:
-        env.update(FIELD_DIRECT_INTAKE='1', FIELD_GMAIL_SOURCE='pilot-mail', FIELD_META_SOURCE='pilot-whatsapp',
+        env.update(FIELD_DIRECT_INTAKE='1', FIELD_INTAKE_ONLY_CRON='1', FIELD_GMAIL_SOURCE='pilot-mail', FIELD_META_SOURCE='pilot-whatsapp',
             FIELD_GMAIL_ADDRESS='test@example.invalid',FIELD_GMAIL_LABEL_ID='Label_123',
             FIELD_GMAIL_CLIENT_ID='fixture',FIELD_GMAIL_CLIENT_SECRET='fixture',FIELD_GMAIL_REFRESH_TOKEN='fixture')
     fixture = '''
@@ -210,7 +210,7 @@ env.cr.commit()
                             load=pool.submit(trigger,'load')
                             during=measure()
                             load.result()
-                        print('PASS mobile RPC 30+30, p95 ms baseline/24 cron polls + 24 generated PDFs:',before,during)
+                        print('PASS mobile RPC 30+30, p95 ms baseline/24 Gmail PDF intakes + 24 generated PDFs:',before,during)
                         (OUTPUT/'latency.json').write_text(json.dumps(dict(before=before,during=during)))
                     assert not errors,errors
                     browser.close()

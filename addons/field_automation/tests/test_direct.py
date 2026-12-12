@@ -99,3 +99,25 @@ class TestDirect(TransactionCase):
         self.assertEqual(self.src.poll_page,'next')
         self.run_mail(self.token,self.profile,400)
         self.assertFalse(self.src.poll_page)
+
+    def test_scheduler_only_claims_direct_jobs(self):
+        from odoo.addons.base.models.ir_cron import ir_cron as IrCron
+        scheduler = self.env.registry['ir.cron']
+        with patch.dict(os.environ, FIELD_INTAKE_ONLY_CRON='1'), patch.object(IrCron, '_process_job') as process:
+            for name in ('field_work_photos.cron_field_document_delivery',
+                         'field_automation.cron_direct_email','field_automation.cron_direct_whatsapp'):
+                scheduler._process_job(None, self.env.cr, {'id':self.env.ref(name).id})
+            self.assertEqual(process.call_count,2)
+            self.assertEqual(process.call_args_list[0].args[-1]['id'], self.env.ref('field_automation.cron_direct_email').id)
+
+    def test_attachment_bounds_and_no_redirect(self):
+        msg = EmailMessage()
+        msg.set_content('בדיקת חריגה')
+        for _ in range(4):
+            msg.add_attachment(b'test',maintype='application',subtype='pdf')
+        self.run_mail(self.token,self.profile,self.page, dict(id='abc123',labelIds=['Label_123'],
+                      raw=base64.urlsafe_b64encode(msg.as_bytes()).decode()))
+        self.assertTrue(self.src.poll_failed)
+        self.assertFalse(self.src.intake_ids)
+        self.run_mail(302)
+        self.assertTrue(self.src.poll_after)

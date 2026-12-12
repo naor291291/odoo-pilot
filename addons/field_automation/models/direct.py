@@ -88,3 +88,21 @@ class DirectSource(models.Model):
                                            code, 'הקליטה נכשלה. ניסיון נוסף יתוזמן אוטומטית.')))
         else:
             row.write(dict(poll_last=now, poll_attempts=0, poll_after=False, poll_error=warning))
+
+
+class IntakeOnlyScheduler(models.Model):
+    _inherit = 'ir.cron'
+
+    @classmethod
+    def _process_job(cls, db, cron_cr, job):
+        # The existing Cloady profile has no cron workers. Enabling inbound
+        # polling must not drain unrelated mail queues or run overdue jobs.
+        if os.getenv('FIELD_INTAKE_ONLY_CRON') == '1':
+            if cron_cr.dbname != os.getenv('FIELD_WORK_DELIVERY_DB'):
+                return
+            cron_cr.execute("""SELECT 1 FROM ir_model_data WHERE model='ir.cron'
+                AND module='field_automation' AND name IN ('cron_direct_email','cron_direct_whatsapp')
+                AND res_id=%s""", [job['id']])
+            if not cron_cr.fetchone():
+                return
+        return super()._process_job(db, cron_cr, job)

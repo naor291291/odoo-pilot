@@ -205,15 +205,15 @@ No new CRM database or volume. Keep automatic deploy-on-push disabled during rol
    then uses -i field_automation --stop-after-init --no-http --max-cron-threads=0
    on field_crm. Any existing installed version is compared to the manifest instead.
    First installation and CRM upgrade cannot share one start. No second Odoo process.
-5. Confirm field_automation 18.0.1.2.1, unchanged CRM version, users, password hashes,
+5. Confirm field_automation 18.0.1.3.0, unchanged CRM version, users, password hashes,
    existing files, permissions and totals. Verify the intended automation-manager
    group on base.user_admin (implies Dispatcher). Review other group assignments.
    Reset the install flag to 0 after success. This flag never uninstalls the addon
    or disables an installed source. Keep both sources disabled until acceptance.
 6. Create separate service identities limited to the correct company and only the
    automation service role. No internal, portal, finance, dispatch or administration
-   groups. Assign operators and managers separately. Provision distinct scoped bearer
-   secrets for pilot-mail and pilot-whatsapp. Follow the [provider checklist](../../docs/qa/whatsapp-mvp.md).
+   groups. Assign operators and managers separately. Keep the legacy bearer tokens empty.
+   Follow the [direct Odoo procedure](../../docs/qa/automation-release.md).
    Keep outbound modes and legacy direct lead intake off. Do not subscribe to live
    messages until the source is ready. A paused WhatsApp source returns retryable 503.
 7. Test synthetic intake, approval, duplicate cross-channel PDF, private originals,

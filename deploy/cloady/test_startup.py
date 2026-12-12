@@ -22,6 +22,7 @@ class StartupTests(unittest.TestCase):
                 s.direct_profile(cfg,env,'serve',action)
         s.direct_profile(cfg,env,'serve','serve')
         self.assertEqual(cfg['max_cron_threads'],'1')
+        self.assertEqual(env['FIELD_INTAKE_ONLY_CRON'],'1')
         self.assertEqual(env['FIELD_WORK_WHATSAPP_INBOUND'],'1')
         self.assertEqual(env['FIELD_WORK_WHATSAPP_MODE'],'off')
 

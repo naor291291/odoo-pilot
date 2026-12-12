@@ -57,7 +57,7 @@ def next_mail(known, page):
         session.headers['Authorization'] = 'Bearer ' + auth['access_token']
         if read_json(session, 'GET', API + 'profile').get('emailAddress', '').casefold() != account:
             raise MailFailure('oauth')
-        params = {'labelIds': label, 'maxResults': 100, 'fields': 'messages/id,nextPageToken'}
+        params = {'labelIds': label, 'maxResults': 100, 'q': '-in:sent -in:drafts', 'fields': 'messages/id,nextPageToken'}
         if page:
             params['pageToken'] = page
         data = read_json(session, 'GET', API + 'messages', params=params)
@@ -65,9 +65,12 @@ def next_mail(known, page):
         if any(not re.fullmatch(r'[a-zA-Z0-9_-]{1,128}', key) for key in ids):
             raise MailFailure('format')
         seen = known(ids)
+        deadline = time.monotonic() + 12
         for key in ids:
             if key in seen:
                 continue
+            if time.monotonic() > deadline:
+                raise MailFailure('network')
             try:
                 msg = read_json(session, 'GET', API + 'messages/' + key, 17 * 1024**2,
                                 params={'format': 'raw', 'fields': 'id,labelIds,raw'})

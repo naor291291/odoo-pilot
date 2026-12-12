@@ -99,6 +99,7 @@ def direct_profile(cfg, env, crm, addon):
         if crm != 'serve' or addon != 'serve' or env.get('FIELD_WORK_DELIVERY_DB') != cfg['db_name']:
             raise Stop('Pause intake before changes and verify installed modules and database')
         cfg['max_cron_threads'] = '1'
+        env['FIELD_INTAKE_ONLY_CRON'] = '1'
     else:
         env['FIELD_WORK_WHATSAPP_INBOUND'] = '0'
     env.update(FIELD_WORK_EMAIL_MODE='off', FIELD_WORK_WHATSAPP_MODE='off', FIELD_WORK_AUTO_STAGES='0')

@@ -35,6 +35,8 @@ class LocalSource(models.Model):
             if index > 32 or part.get_content_maintype() == 'message' or part.defects:
                 raise ValidationError('יש לבדוק את מבנה ההודעה ידנית.')
             name = part.get_filename() or ''
+            if not name and part.get_content_type() == 'application/pdf':
+                name = 'attachment-%d.pdf' % index
             if name.lower().endswith('.pdf'):
                 data = part.get_payload(decode=True)
                 if not data or part.defects:
@@ -47,7 +49,7 @@ class LocalSource(models.Model):
                 raise ValidationError('קובץ מצורף מחייב בדיקה ידנית.')
             elif not text and part.get_content_type() == 'text/plain':
                 text = part.get_content().rstrip('\r\n')
-        if not files and not text.strip():
+        if '\x00' in text or not files and not text.strip():
             raise ValidationError('לא נמצא תוכן מתאים לקליטה.')
         sender = msg.get('From')
         return model._ingest(self.with_env(model.env), dict(
