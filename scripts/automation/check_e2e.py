@@ -47,6 +47,12 @@ from odoo import Command
 assert env.cr.dbname == 'automation_mvp_tests'
 env['res.lang']._activate_lang('he_IL')
 ops = env['res.users'].with_context(no_reset_password=True).create({'name':'בודק אוטומציה סינתטי','login':'synthetic.automation.ops','email':'reviewer@example.invalid','password':os.environ['SYNTHETIC_OPS_PASSWORD'],'lang':'he_IL','groups_id':[Command.set([env.ref('base.group_user').id,env.ref('field_automation.group_automation_manager').id])]})
+if os.getenv('TEST_COMBINED_CRM') == '1':
+    for role in ['group_restricted_operations','group_field_contractor']:
+        user=env['res.users'].with_context(no_reset_password=True).create({
+            'name':'Synthetic '+role, 'login':'synthetic.'+role, 'password':os.environ['SYNTHETIC_OPS_PASSWORD'],
+            'groups_id':[Command.set(env.ref('field_work_photos.'+role).ids)]})
+        assert user.has_group('field_work_photos.'+role)
 service = env['res.users'].with_context(no_reset_password=True).create({'name':'Synthetic intake service','login':'synthetic.service','groups_id':[Command.set(env.ref('field_automation.group_automation_service').ids)]})
 env['field.automation.source'].create({'name':'מייל בדיקה סינתטי','code':'pilot-mail','enabled':True,'service_user_id':service.id,'company_id':env.company.id})
 env['field.automation.source'].create({'name':'WhatsApp בדיקה סינתטי','code':'pilot-whatsapp','channel':'whatsapp','phone_number_id':'987654000','enabled':True,'service_user_id':service.id,'company_id':env.company.id})
@@ -166,6 +172,21 @@ env.cr.commit()
             assert lead['field_work_queue']=='quote' and lead['field_customer_due']==0 and not lead['field_document_history_ids'],lead
             attachments=call('ir.attachment','search_read',[[['res_model','=','crm.lead'],['res_id','=',lead['id']]]],{'fields':['datas','public','name']})
             assert len(attachments)==1 and base64.b64decode(attachments[0]['datas'])==original and not attachments[0]['public']
+            if os.getenv('TEST_COMBINED_CRM') == '1':
+                resources=[URL+f'/field-automation/intake/{item["id"]}/pdf/0',
+                           URL+f'/web/content/{attachments[0]["id"]}?download=true']
+                for resource in resources:
+                    assert session.get(resource,timeout=15).content==original
+                for role in ('group_restricted_operations','group_field_contractor'):
+                    with requests.Session() as limited:
+                        auth=limited.post(URL+'/web/session/authenticate',timeout=20,json={
+                            'jsonrpc':'2.0','method':'call','id':1,'params':{
+                                'db':DB,'login':'synthetic.'+role,'password':password}}).json()
+                        assert auth.get('result',{}).get('uid'), 'Test role must be authenticated'
+                        for resource in resources:
+                            resp=limited.get(resource,timeout=15,allow_redirects=False)
+                            assert resp.status_code in (403,404) and original not in resp.content, (role,resp.status_code)
+                print('PASS: authorized PDF bytes and four authenticated denied downloads')
             # API authentication and pause/restore do not send anything externally.
             endpoint=URL+'/field-automation/v1/email/pilot-mail'
             assert requests.post(endpoint,json={},timeout=10).status_code==401

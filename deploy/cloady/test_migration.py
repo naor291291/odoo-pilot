@@ -3,6 +3,7 @@
 CI only: Docker services, fixture credentials and volumes; never reads production.
 """
 import ast
+import os
 import json
 from pathlib import Path
 import subprocess
@@ -11,13 +12,15 @@ import urllib.request
 
 TARGET_VERSION = ast.literal_eval((Path(__file__).resolve().parents[2] / 'addons/field_work_photos/__manifest__.py').read_text())['version']
 AUTO_VERSION = ast.literal_eval((Path(__file__).resolve().parents[2] / 'addons/field_automation/__manifest__.py').read_text())['version']
+COMBINED = os.getenv('TEST_COMBINED_CRM') == '1'
+PRIOR = '18.0.18.0.1' if COMBINED else '18.0.17.0.2'
 IMAGE='cloady-odoo:ci'
 NAME='cloady-migration-smoke'
 VOLUME='cloady-migration-fixture'
 ENV=['-e','DB_HOST=127.0.0.1','-e','DB_PORT=5432','-e','DB_USER=odoo',
      '-e','DB_PASSWORD=synthetic_ci_only','-e','DB_NAME=field_crm','-e','DB_SSLMODE=disable',
      '-e','ODOO_ADMIN_PASSWORD=synthetic_master_password_32_characters',
-     '-e','ODOO_PREVIOUS_RELEASE=693156a-synthetic-fixture']
+     '-e','ODOO_PREVIOUS_RELEASE=' + ('22f600f' if COMBINED else '693156a') + '-synthetic-fixture']
 
 def run(*args, **kw):
     return subprocess.run(args, check=True, text=True, **kw)
@@ -32,6 +35,7 @@ try:
   q.execute("SELECT state,latest_version FROM ir_module_module WHERE name='field_automation'"); auto=q.fetchone()
   if auto and auto[0]=='installed':
    q.execute("SELECT count(*) FROM field_automation_source WHERE enabled"); assert q.fetchone()[0]==0
+   q.execute("SELECT count(*) FROM field_automation_notice WHERE enabled"); assert q.fetchone()[0]==0
  print(json.dumps({'users':users,'state':state,'automation':auto}))
 finally:c.close()
 """
@@ -63,7 +67,7 @@ try:
         '-v',str(old)+':/mnt/extra-addons:ro','-v',VOLUME+':/var/lib/odoo',
         '--entrypoint','python3',IMAGE,'/opt/field-crm/staxa-entrypoint.py',stdout=subprocess.DEVNULL)
     before=snapshot()
-    assert before['state']==['installed','18.0.17.0.2'], before['state']
+    assert before['state']==['installed',PRIOR], before['state']
     run('docker','run','-d','--name',NAME,'--network','host',*ENV,
         '-v',VOLUME+':/var/lib/odoo',IMAGE,stdout=subprocess.DEVNULL)
     ready(); after=snapshot()
@@ -77,7 +81,7 @@ try:
     assert restarted==after, 'Restart changed module state or users'
     run('docker','exec',NAME,'python3','-c',
         "from pathlib import Path; r=Path('/var/lib/odoo/release-control'); assert not (r/'attempt.json').exists(); assert len(list(r.glob('backup-*')))==1")
-    print(f'PASS: actual 18.0.17.0.2 -> {TARGET_VERSION} migration, HTTP, preserved users, competing-server refusal, restart without duplicate migration')
+    print(f'PASS: actual {PRIOR} -> {TARGET_VERSION} migration, HTTP, preserved users, competing-server refusal, restart without duplicate migration')
     assert not after['automation'] or after['automation'][0]=='uninstalled'
     run('docker','stop','--time','60',NAME,stdout=subprocess.DEVNULL)
     run('docker','rm',NAME,stdout=subprocess.DEVNULL)
