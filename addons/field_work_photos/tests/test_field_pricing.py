@@ -164,14 +164,16 @@ class TestFieldPricing(TransactionCase):
         with self.assertRaises(AccessError), self.cr.savepoint():
             self.lead(field_rates_frozen=True)
 
-    def test_quote_progress_requires_positive_sale_amount(self):
+    def test_price_required_at_completion_not_scheduling(self):
         lead = self.lead(0)
-        lead.action_next_field_stage()
-        with self.assertRaises(ValidationError), self.cr.savepoint():
-            lead.action_next_field_stage()
+        lead.action_workcard_dispatch()
+        self.assertTrue(lead.field_task_ids)
+        self.assertFalse(lead.field_visit_summary)
+        lead.write({'field_visit_result':'completed', 'field_visit_summary':'בדיקת ביצוע'})
+        with self.assertRaisesRegex(ValidationError, 'מחיר עסקה'), self.cr.savepoint():
+            lead.action_submit_field_report()
         lead.field_sale_amount = 1000
-        lead.action_next_field_stage()
-        self.assertEqual(lead.field_dispatch_code, 'sent')
+        self.assertEqual(lead.field_dispatch_code, 'field')
 
     def test_amounts_locked_after_submission(self):
         import base64

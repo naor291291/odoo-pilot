@@ -151,6 +151,8 @@ class ContractorStatement(models.TransientModel):
                 sheet_totals['cash'] += entry.sheet_cash
             rows.append(row(entry.event_date, entry.kind, entry.amount, entry.lead_id, entry,
                 'זכאות מאושרת' if entry.kind == 'credit' else 'ביטול זכאות', entry.reason,
+                sale=entry.sale_net, portion=entry.net_estimate,
+                profit=entry.profit_snapshot if entry.has_profit_snapshot else None,
                 net_estimate=entry.net_estimate, rate=entry.applied_rate,
                 sheet_category=sheet_categories.get(entry.sheet_category),
                 sheet_amount=entry.sheet_amount, sheet_cash=entry.sheet_cash))
@@ -184,9 +186,10 @@ class ContractorStatement(models.TransientModel):
         missing_closed_count = lead_model.search_count(pending_domain + [('field_dispatch_code', '=', 'paid'), ('field_contractor_amount_approved', '=', False)])
         pending = lead_model.search(pending_domain, limit=100, order='id')
         exceptions = [dict(work=lead.name, work_url=work_link(lead), estimate=lead.field_contractor_cost,
+            sale=lead.field_sale_amount, portion=lead.field_contractor_cost, profit=lead.field_gross_profit,
             sheet_incomplete=bool(lead.field_sheet_category and not lead.field_sheet_complete),
             gross=lead.field_contractor_due if lead.field_contractor_amount_approved else None,
-            status=('ממתין לסגירת העבודה' if lead.field_contractor_amount_approved else
+            status=('ממתין לתשלום מהלקוח' if lead.field_contractor_amount_approved else
                     'סכום כולל לא אושר — אינו נכלל ביתרה'), frozen=lead.field_rates_frozen) for lead in pending]
         history_start = self.env['ir.config_parameter'].sudo().get_param('field_work_photos.statement_history_start')
         unknown_cancellations = payments.search_count([

@@ -87,3 +87,6 @@
         .o_field_gallery_item { padding: 6px; }
     }
 }
+
+.o_field_restricted .o_main_navbar .o_navbar_apps_menu,
+.o_field_restricted .o_main_navbar .o_menu_toggle { display: none !important; }

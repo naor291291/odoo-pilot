@@ -460,3 +460,48 @@ class TestClientWorkcard(TransactionCase):
         self.assertNotIn('אשרו את השיבוץ', work.field_next_step)
         work.phone = '0500000000'
         self.assertIn('אשרו את השיבוץ', work.field_next_step)
+
+    def test_independent_charges_and_controlled_history(self):
+        lead = self.work()
+        self.document(lead, 'proforma','PF',700)
+        self.document(lead, 'invoice','I',700)
+        self.complete(lead)
+        self.document(lead, 'proforma','EX',100,charge_ref='A')
+        self.document(lead, 'invoice_receipt','IR',100,charge_ref=' a ')
+        self.assertEqual(lead.field_customer_due,800)
+        self.assertEqual(lead.field_dispatch_code,'completed')
+        self.assertEqual(len(lead.field_document_history_ids),4)
+        self.payment(lead,100,'IR100')
+        self.assertEqual(lead.field_customer_balance,700)
+        wizard = self.env['field.history.close'].with_user(self.owner).create(dict(
+            lead_id=lead.id, reason='Synthetic history check'))
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            wizard.action_confirm()
+        self.payment(lead,700,'I700')
+        self.document(lead,'receipt','R700',700)
+        wizard.action_confirm()
+        self.assertEqual(lead.field_dispatch_code,'paid')
+
+    def test_limited_operations_cannot_register_or_change_debt(self):
+        user = new_test_user(self.env, login='restricted_test',
+                             groups='field_work_photos.group_restricted_operations')
+        lead = self.work().with_user(user)
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            lead.write({'field_customer_due':1})
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            self.env['field.work.document'].with_user(user).create(dict(
+                lead_id=lead.id,kind='receipt',number='TEST'))
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            lead.action_historical_review()
+
+    def test_role_plan_only_uses_verified_accounts(self):
+        from ..models.pilot_roles import prepare
+        u = self.ops
+        plan = [(u.id,u.login,u.partner_id.id,'operations')]
+        self.assertFalse(prepare(self.env,self.env.company.id,plan)['applied'])
+        self.assertFalse(u.has_group('field_work_photos.group_restricted_operations'))
+        with self.assertRaises(ValidationError):
+            prepare(self.env,self.env.company.id,[(u.id,u.login,u.partner_id.id,'K')])
+        prepare(self.env,self.env.company.id,plan,apply=True)
+        self.assertTrue(u.has_group('field_work_photos.group_restricted_operations'))
+        self.assertEqual(u.action_id.id,self.env.ref('field_work_photos.action_field_dashboard').id)

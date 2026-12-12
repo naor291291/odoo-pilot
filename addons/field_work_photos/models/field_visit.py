@@ -88,6 +88,8 @@ class ProjectTask(models.Model):
     def action_finish_field_work(self):
         self._lock_dispatch_work()
         for task in self.filtered('field_service_lead_id'):
+            if task.field_visit_result == 'completed' and task.field_service_lead_id.sudo().field_sale_amount <= 0:
+                raise ValidationError('לפני הגשת ביצוע שהושלם יש לבקש מהתפעול להשלים מחיר עסקה.')
             if not task.field_visit_result:
                 raise ValidationError('יש לבחור תוצאת ביקור לפני שליחת הדיווח.')
             if task.field_visit_result == 'completed' and not (task.field_visit_summary or '').strip():

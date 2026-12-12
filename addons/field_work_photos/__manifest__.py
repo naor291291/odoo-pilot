@@ -1,6 +1,6 @@
 {
     "name": "Field Work - Before and After Photos",
-    "version": "18.0.18.0.2",
+    "version": "18.0.18.0.3",
     "summary": "Submit field photos for operations approval or correction",
     "license": "LGPL-3",
     "depends": ["project", "crm", "portal"],
@@ -21,7 +21,7 @@
     ],
     "assets": {
         "web.report_assets_common": ["field_work_photos/static/src/scss/contractor_statement.scss"],
-        "web.assets_backend": ["field_work_photos/static/src/xml/field_accessibility.xml","field_work_photos/static/src/scss/contractor_statement.scss", "field_work_photos/static/src/js/field_agenda.js", "field_work_photos/static/src/js/field_calendar.js", "field_work_photos/static/src/xml/field_calendar.xml", "field_work_photos/static/src/scss/field_theme.scss", "field_work_photos/static/src/scss/field_dispatch.scss", "field_work_photos/static/src/scss/field_interface.scss", "field_work_photos/static/src/scss/field_crm.scss"],
+        "web.assets_backend": ["field_work_photos/static/src/js/operations.js","field_work_photos/static/src/xml/field_accessibility.xml","field_work_photos/static/src/scss/contractor_statement.scss", "field_work_photos/static/src/js/field_agenda.js", "field_work_photos/static/src/js/field_calendar.js", "field_work_photos/static/src/xml/field_calendar.xml", "field_work_photos/static/src/scss/field_theme.scss", "field_work_photos/static/src/scss/field_dispatch.scss", "field_work_photos/static/src/scss/field_interface.scss", "field_work_photos/static/src/scss/field_crm.scss"],
         "web.assets_frontend": ["field_work_photos/static/src/scss/field_theme.scss", "field_work_photos/static/src/scss/field_interface.scss", "field_work_photos/static/src/scss/field_crm.scss", "field_work_photos/static/src/js/field_portal.js"],
     },
     "installable": True,

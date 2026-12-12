@@ -21,6 +21,7 @@
                     <button name="action_submit_field_report" type="object" string="הגשת ביצוע לאישור" invisible="not field_task_count or field_report_state not in ['draft','changes_requested']"/>
                     <button name="action_approve_field_report" type="object" string="אישור ביצוע" invisible="field_report_state != 'pending' or not field_report_can_review or field_visit_result in ['followup','not_done']"/>
                     <button name="action_return_field_report" type="object" string="החזרה לתיקון" invisible="field_report_state not in ['pending','approved'] or not field_report_can_review"/>
+                    <button name="action_historical_review" type="object" string="בקרת סגירה היסטורית" groups="field_work_photos.group_field_finance" invisible="field_dispatch_code != 'completed'"/>
                     <button name="action_close_field_work" type="object" string="סגירת עבודה — שולם" invisible="field_dispatch_code != 'completed' or field_collection_status != 'paid'"/>
                 </header>
                 <sheet>
@@ -51,15 +52,15 @@
                         <button name="action_simulate_field_invoice" type="object" string="הדמיית שליחת חשבונית" invisible="not field_invoice_pdf"/>
                         <field name="field_delivery_attempt_ids" readonly="1"><list create="false" edit="false" delete="false">
                             <field name="create_date" string="מועד"/><field name="document_kind"/><field name="document_number"/>
-                            <field name="channel"/><field name="status" widget="badge"/></list></field></group><h2>מסמכים והיסטוריה</h2><p>מוסיפים מסמך עם מספר וסכום כולל מע״מ. חשבון עסקה וחשבונית מתייחסים לחוב אחד. רישום קבלה אינו מוחק מסמכים קודמים.</p>
+                            <field name="channel"/><field name="status" widget="badge"/></list></field></group><h2>מסמכים והיסטוריה</h2><p>מוסיפים מסמך עם מספר וסכום כולל מע״מ. לחיוב ראשי השאירו מזהה ריק. לתוספת הזינו מזהה חדש. למסמך חלופי הזינו את אותו מזהה. רישום קבלה אינו מוחק מסמכים קודמים.</p>
                     <field name="field_document_history_ids" context="{'default_lead_id': id}">
-                        <list edit="false" delete="false"><field name="currency_id" column_invisible="True"/><field name="id" column_invisible="True"/><field name="kind" readonly="id"/><field name="number" readonly="id"/><field name="amount_known" readonly="1"/><field name="amount" readonly="id" invisible="id and not amount_known"/>
+                        <list edit="false" delete="false"><field name="currency_id" column_invisible="True"/><field name="id" column_invisible="True"/><field name="kind" readonly="id"/><field name="number" readonly="id"/><field name="charge_ref" readonly="id" invisible="kind not in ('invoice','invoice_receipt','proforma')"/><field name="amount_known" readonly="1"/><field name="amount" readonly="id" invisible="id and not amount_known"/>
                             <field name="filename" column_invisible="True"/><field name="pdf" widget="binary" filename="filename" readonly="id"/>
                             <field name="create_date" string="נוצר בתאריך" readonly="1"/><field name="create_uid" string="נוצר על ידי" readonly="1"/>
                         </list>
                         <form string="הוספת מסמך עבודה" edit="false" delete="false" duplicate="false">
                             <group><field name="lead_id" invisible="1"/><field name="company_id" invisible="1"/><field name="currency_id" invisible="1"/>
-                                <field name="kind" readonly="id"/><field name="number" readonly="id"/><field name="amount_known" invisible="1"/>
+                                <field name="kind" readonly="id"/><field name="number" readonly="id"/><field name="charge_ref" readonly="id" invisible="kind not in ('invoice','invoice_receipt','proforma')"/><field name="amount_known" invisible="1"/>
                                 <field name="amount" readonly="id" invisible="id and not amount_known"/>
                                 <field name="filename" invisible="1"/><field name="pdf" widget="binary" filename="filename" readonly="id"/>
                             </group><p>הסכום כולל מע״מ. ניתן לצרף PDF ללא סיסמה, עד 8MB. מסמך שנרשם נשמר בהיסטוריה ואינו ניתן להחלפה.</p>
@@ -120,4 +121,11 @@
     <menuitem id="menu_field_collections_root" name="גבייה מלקוחות" parent="menu_field_money" sequence="10" groups="field_work_photos.group_field_dispatcher"/>
     <record id="menu_field_collections" model="ir.ui.menu"><field name="parent_id" ref="menu_field_collections_root"/></record>
     <menuitem id="menu_field_collections_paid" name="גבייה שהושלמה / שולם" parent="menu_field_collections_root" action="action_field_collections_paid" sequence="20" groups="field_work_photos.group_field_dispatcher"/>
+    <record id="history_close_form" model="ir.ui.view">
+        <field name="name">field.history.close.form</field><field name="model">field.history.close</field>
+        <field name="arch" type="xml"><form><group><field name="lead_id"/><field name="reason"/></group>
+            <p>הסגירה מתועדת במועד הנוכחי ומחייבת ביצוע מאושר, קבלה וגבייה מלאה.</p>
+            <footer><button name="action_confirm" type="object" string="אישור סגירה" class="btn-primary" confirm="לסגור עבודה זו ולתעד את האסמכתה?"/><button special="cancel" string="ביטול"/></footer>
+        </form></field>
+    </record>
 </odoo>
