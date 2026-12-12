@@ -4,3 +4,4 @@ source_manager,Source manager,model_field_automation_source,group_automation_man
 source_service,Source service read,model_field_automation_source,group_automation_service,1,0,0,0
 intake_ops,Intake review,model_field_automation_intake,field_work_photos.group_field_dispatcher,1,1,0,0
 intake_service,Intake service scoped,model_field_automation_intake,group_automation_service,1,1,1,0
+notice_manager,Manage outbound rules,model_field_automation_notice,group_automation_manager,1,1,1,0

@@ -205,7 +205,7 @@ No new CRM database or volume. Keep automatic deploy-on-push disabled during rol
    then uses -i field_automation --stop-after-init --no-http --max-cron-threads=0
    on field_crm. Any existing installed version is compared to the manifest instead.
    First installation and CRM upgrade cannot share one start. No second Odoo process.
-5. Confirm field_automation 18.0.1.1.0, unchanged CRM version, users, password hashes,
+5. Confirm field_automation 18.0.1.2.0, unchanged CRM version, users, password hashes,
    existing files, permissions and totals. Verify the intended automation-manager
    group on base.user_admin (implies Dispatcher). Review other group assignments.
    Reset the install flag to 0 after success. This flag never uninstalls the addon

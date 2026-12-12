@@ -16,6 +16,8 @@ assert [int(p['target']) for p in service['ports']] == [5678]
 env = service['environment']
 assert env['DB_TYPE'] == 'sqlite' and not any(k.startswith(('POSTGRES_', 'DB_POSTGRESDB_')) for k in env)
 assert env['EXECUTIONS_DATA_SAVE_ON_ERROR'] == env['EXECUTIONS_DATA_SAVE_ON_SUCCESS'] == 'none'
+assert service["cap_drop"] == ["ALL"] and "no-new-privileges:true" in service["security_opt"]
+assert env["N8N_SSRF_PROTECTION_ENABLED"] == env["N8N_SECURE_COOKIE"] == "true"
 assert env['N8N_PUBLIC_API_DISABLED'] == 'true'
 allowed = {'n8n-nodes-base.' + n for n in ('scheduleTrigger', 'manualTrigger', 'gmail', 'code', 'httpRequest')}
 assert set(json.loads(env['NODES_INCLUDE'])) == allowed

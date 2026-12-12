@@ -17,4 +17,5 @@
     <field name="model_id" ref="model_field_automation_intake"/>
     <field name="domain_force">[('company_id', 'in', company_ids)] + ([('source_id.service_user_id', '=', user.id)] if user.has_group('field_automation.group_automation_service') else [])</field>
   </record>
+  <record id="notice_company" model="ir.rule"><field name="name">Notification company isolation</field><field name="model_id" ref="model_field_automation_notice"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
 </odoo>
