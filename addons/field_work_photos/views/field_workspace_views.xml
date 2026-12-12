@@ -13,8 +13,8 @@
         <field name="name">crm.lead.field.service.search</field><field name="model">crm.lead</field>
         <field name="arch" type="xml"><search string="חיפוש פניות ועבודות">
             <field name="name" string="תיאור הפנייה / סוג עבודה"/><field name="partner_id" string="לקוח"/><field name="field_contractor_id"/>
-            <filter name="unassigned" string="ממתינות לשיבוץ" domain="[('field_dispatch_code', '=', 'schedule')]"/>
-            <filter name="review" string="ממתינות לאישור ביצוע" domain="[('field_task_ids.field_review_state', '=', 'pending')]"/>
+            <filter name="unassigned" string="ממתינות לשיבוץ" domain="[('field_work_queue', '=', 'schedule')]"/>
+            <filter name="review" string="ממתינות לאישור ביצוע" domain="[('field_work_queue', '=', 'review')]"/>
             <filter name="correction" string="דיווחים לתיקון" domain="[('field_task_ids.field_review_state', '=', 'changes_requested')]"/>
             <filter name="visit" string="מועד ביצוע" date="field_visit_at"/>
             <group><filter name="contractor_group" string="קבלן" context="{'group_by': 'field_contractor_id'}"/></group>
@@ -25,7 +25,7 @@
         <field name="name">עבודות לטיפול</field><field name="res_model">crm.lead</field>
         <field name="view_mode">list,form</field><field name="search_view_id" ref="view_field_service_search"/>
         <field name="view_ids" eval="[(5,0,0),(0,0,{'view_mode':'list','view_id':ref('view_field_lead_list')}),(0,0,{'view_mode':'form','view_id':ref('view_field_lead_form')})]"/>
-        <field name="domain">[('is_field_service', '=', True), '|', ('field_dispatch_code', 'in', ['new', 'quote', 'sent', 'schedule']), ('field_task_ids.field_review_state', 'in', ['pending', 'changes_requested'])]</field>
+        <field name="domain">[('is_field_service', '=', True), ('field_work_queue', '!=', 'paid')]</field>
         <field name="context" eval="{'default_is_field_service': True, 'default_stage_id': ref('stage_field_new'), 'default_team_id': ref('team_field_service')}"/>
         <field name="help" type="html"><p class="o_view_nocontent_smiling_face">אין כרגע עבודות שממתינות לטיפול</p><p>אפשר לראות את יתר העבודות דרך פניות ושיבוץ.</p></field>
     </record>

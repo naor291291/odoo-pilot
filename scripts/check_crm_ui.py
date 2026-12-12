@@ -121,7 +121,7 @@ with sync_playwright() as playwright, capture_on_failure():
         assert appointment.evaluate('el => getComputedStyle(el).direction') == 'ltr'
         assert page.locator('.o_field_queue_tile').first.evaluate('el => getComputedStyle(el).direction') == 'rtl'
         expect(page.locator('[name="collection_balance"]')).to_be_visible()
-        count = rpc(owner, 'crm.lead', 'search_count', [[('is_field_service', '=', True), ('field_dispatch_code', '=', 'field')]])
+        count = rpc(owner, 'crm.lead', 'search_count', [[('is_field_service', '=', True), ('field_work_queue', '=', 'active')]])
         expect(page.locator('[name="active_count"]')).to_have_text(str(count))
         assert all(box['height'] >= 44 for box in page.locator('.o_field_queue_tile').evaluate_all('els => els.map(el => ({height: el.getBoundingClientRect().height}))'))
         capture(page, f'hub-owner-{width}')

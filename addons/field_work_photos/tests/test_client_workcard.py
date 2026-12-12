@@ -345,3 +345,118 @@ class TestClientWorkcard(TransactionCase):
         self.assertEqual(pdf.get('widget'), 'binary')
         self.assertEqual(pdf.get('filename'), 'filename')
         self.assertEqual(arch.xpath("//field[@name='field_commission_formula']")[0].get('string'), 'שיטת חישוב העמלה')
+
+    def assert_queue(self, work, queue):
+        work.invalidate_recordset(['field_work_queue', 'field_next_step'])
+        self.assertEqual(work.field_work_queue, queue)
+        Lead = self.env['crm.lead'].with_user(self.owner)
+        # Exactly one primary queue, regardless of old/manual stage.
+        memberships = [key for key in ('new', 'quote', 'schedule', 'active', 'review', 'collection', 'paid')
+                       if work in Lead.search([('field_work_queue', '=', key)])]
+        self.assertEqual(memberships, [queue])
+
+    def test_queue_existing_work_ignores_old_stage_and_recomputes(self):
+        work = self.work(field_visit_at=False, field_contractor_id=False)
+        self.assertEqual(work.field_dispatch_code, 'new')
+        self.assert_queue(work, 'quote')
+        self.document(work, 'quote', 'QUEUE-Q', 700)
+        self.assertEqual(work.field_dispatch_code, 'new')
+        self.assert_queue(work, 'schedule')
+        self.assertIn('תאמו', work.field_next_step)
+        work.field_visit_at = fields.Datetime.now()
+        self.assert_queue(work, 'schedule')
+        work.field_contractor_id = self.contractor
+        self.assert_queue(work, 'active')
+        self.assertIn('אשרו את השיבוץ', work.field_next_step)
+        self.assertFalse(work.field_task_ids)  # classification never authorizes dispatch
+        work.field_visit_at = False
+        self.assert_queue(work, 'schedule')
+
+    def test_queue_new_incomplete_and_direct_assignment(self):
+        work = self.work(field_site_address=False, field_visit_at=False, field_contractor_id=False)
+        self.assert_queue(work, 'new')
+        self.assertIn('כתובת ביצוע', work.field_next_step)
+        work.field_site_address = 'Synthetic address'
+        self.assert_queue(work, 'quote')
+        work.write({'field_execution_type': 'direct', 'field_worker_id': self.ops.id,
+                    'field_visit_at': fields.Datetime.now()})
+        self.assert_queue(work, 'active')
+        self.assertFalse(work.field_task_ids)
+
+    def test_queue_review_collection_receipt_close_and_reopen(self):
+        work = self.work()
+        work.action_workcard_dispatch()
+        self.assert_queue(work, 'active')
+        work.write({'field_report_before_image': self.photo, 'field_report_after_image': self.photo,
+                    'field_visit_summary': 'Synthetic queue report'})
+        work.action_submit_field_report()
+        self.assert_queue(work, 'review')
+        work.action_approve_field_report()
+        self.assert_queue(work, 'collection')
+        dashboard = self.env['field.work.dashboard'].with_user(self.owner)
+        self.assertIn(work, self.env['crm.lead'].search(dashboard.action_collection_queue()['domain']))
+        self.assertIn('מסמך חיוב', work.field_next_step)
+        self.document(work, 'invoice', 'QUEUE-I', 700)
+        self.payment(work, 200, 'QUEUE-PART')
+        self.assertIn('יתרת הגבייה', work.field_next_step)
+        self.payment(work, 500, 'QUEUE-REST')
+        self.assertIn('יש לרשום מספר קבלה', work.field_next_step)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            work.action_close_field_work()
+        self.document(work, 'receipt', 'QUEUE-R', 700)
+        self.assertIn('אפשר לסגור', work.field_next_step)
+        work.action_close_field_work()
+        self.assert_queue(work, 'paid')
+        self.assertNotIn(work, self.env['crm.lead'].search(dashboard.action_collection_queue()['domain']))
+        self.assertEqual(work.field_customer_paid, 700)
+        self.assertEqual(work.field_commission_amount, 277.55)
+
+    def test_queue_billing_overlaps_operations_without_duplicate_debt(self):
+        work = self.work(field_visit_at=False, field_contractor_id=False)
+        self.document(work, 'proforma', 'QUEUE-PRO', 700)
+        self.document(work, 'invoice', 'QUEUE-INV', 700)
+        self.assert_queue(work, 'schedule')
+        dashboard = self.env['field.work.dashboard'].with_user(self.owner).create({})
+        found = self.env['crm.lead'].search(dashboard.action_collection_queue()['domain'])
+        self.assertEqual(found.ids.count(work.id), 1)
+        self.assertEqual(work.field_customer_due, 700)
+        self.assertEqual(dashboard.collection_count, len(found))
+
+    def test_queue_counts_actions_archive_and_operations_access(self):
+        work = self.work(field_visit_at=False, field_contractor_id=False).with_user(self.ops)
+        dashboard = self.env['field.work.dashboard'].with_user(self.ops).create({})
+        for queue in ('new', 'quote', 'schedule', 'active', 'review', 'collection'):
+            action = getattr(dashboard, 'action_' + queue + '_queue')()
+            self.assertEqual(dashboard[queue + '_count'],
+                             self.env['crm.lead'].with_user(self.ops).search_count(action['domain']))
+        self.assertEqual(work.field_work_queue, 'quote')
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            work.read(['field_commission_amount'])
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            work.write({'field_work_queue': 'paid'})
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            work.with_user(self.contractor).read(['field_work_queue'])
+        work.active = False
+        self.assertNotIn(work, self.env['crm.lead'].with_user(self.ops).search(dashboard.action_quote_queue()['domain']))
+
+    def test_queue_today_includes_unconfirmed_assignment_without_task(self):
+        dashboard = self.env['field.work.dashboard'].with_user(self.owner).with_context(tz='Asia/Jerusalem')
+        start, end = dashboard._today_bounds()
+        work = self.work(field_visit_at=start)
+        action = dashboard.action_today()
+        self.assertEqual(action['res_model'], 'crm.lead')
+        self.assertIn(work, self.env['crm.lead'].search(action['domain']))
+        self.assertFalse(work.field_task_ids)
+        work.field_visit_at = end
+        self.assertNotIn(work, self.env['crm.lead'].search(action['domain']))
+
+    def test_queue_assignment_does_not_hide_missing_setup_or_contact(self):
+        work = self.work(field_site_address=False, phone=False)
+        self.assert_queue(work, 'new')
+        self.assertIn('כתובת ביצוע', work.field_next_step)
+        work.field_site_address = 'Synthetic address'
+        self.assert_queue(work, 'active')
+        self.assertIn('טלפון לתיאום', work.field_next_step)
+        self.assertNotIn('אשרו את השיבוץ', work.field_next_step)
+        work.phone = '0500000000'
+        self.assertIn('אשרו את השיבוץ', work.field_next_step)

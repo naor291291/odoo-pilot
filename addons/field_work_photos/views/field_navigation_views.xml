@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_field_work_today" model="ir.ui.view">
+        <field name="name">crm.lead.field.today</field><field name="model">crm.lead</field>
+        <field name="arch" type="xml"><kanban create="false" edit="false" delete="false" records_draggable="false" default_order="field_visit_at asc, id asc" js_class="field_work_agenda" class="o_field_ui o_field_agenda"><templates><t t-name="card">
+            <p class="o_field_agenda_time"><field name="field_visit_at" widget="datetime" options="{'show_seconds': False}" class="o_field_numeric"/></p>
+            <h2><field name="partner_id"/></h2><p><field name="name"/></p><p><field name="field_site_address"/></p>
+            <p><field name="field_contractor_id"/><field name="field_worker_id" invisible="field_contractor_id"/></p>
+            <p><field name="field_next_step"/></p><button name="action_open_field_workspace" type="object" string="המשך טיפול בכרטיס העבודה" class="btn btn-outline-primary"/>
+        </t></templates></kanban></field>
+    </record>
     <record id="view_field_dashboard" model="ir.ui.view">
         <field name="name">field.work.dashboard.form</field><field name="model">field.work.dashboard</field>
         <field name="arch" type="xml"><form create="false" edit="false" delete="false" class="o_field_ui o_field_hub_form"><sheet>
@@ -15,13 +24,13 @@
                 </field>
                 <button name="action_today" type="object" string="העבודות להיום — שעה, לקוח ומבצע" class="btn btn-secondary"/>
             </section>
-            <h2 class="o_field_queue_heading">כל תורי העבודה</h2><div class="o_field_hub_grid">
+            <h2 class="o_field_queue_heading">כל תורי העבודה</h2><p class="o_field_help">התורים מתעדכנים אוטומטית מנתוני הכרטיס. תור הגבייה מציג גם עבודות שטרם בוצעו ולכן עשוי לחפוף לתור התפעולי; אין לחבר את המונים לסך עבודות.</p><div class="o_field_hub_grid">
                 <button name="action_review_queue" type="object" class="o_field_queue_tile"><span>דיווחים לבדיקה</span><field name="review_count"/><span class="o_field_queue_empty" invisible="review_count">אין עבודות בתור</span><span class="o_field_help">בדיקת התמונות ואישור הביצוע</span></button>
                 <button name="action_schedule_queue" type="object" class="o_field_queue_tile"><span>ממתינות לשיבוץ</span><field name="schedule_count"/><span class="o_field_queue_empty" invisible="schedule_count">אין עבודות בתור</span><span class="o_field_help">בחירת מבצע וקביעת מועד</span></button>
-                <button name="action_new_queue" type="object" class="o_field_queue_tile"><span>פניות חדשות</span><field name="new_count"/><span class="o_field_queue_empty" invisible="new_count">אין עבודות בתור</span><span class="o_field_help">השלמת פרטים והכנת הצעה</span></button>
-                <button name="action_quote_queue" type="object" class="o_field_queue_tile"><span>בטיפול בהצעה</span><field name="quote_count"/><span class="o_field_queue_empty" invisible="quote_count">אין עבודות בתור</span><span class="o_field_help">שליחת הצעה וקבלת אישור הלקוח</span></button>
-                <button name="action_active_queue" type="object" class="o_field_queue_tile"><span>בביצוע בשטח</span><field name="active_count"/><span class="o_field_queue_empty" invisible="active_count">אין עבודות בתור</span><span class="o_field_help">מעקב אחר דיווחי המבצעים</span></button>
-                <button name="action_collection_queue" type="object" class="o_field_queue_tile"><span>ביצוע אושר — לגבייה</span><field name="collection_count"/><span class="o_field_queue_empty" invisible="collection_count">אין עבודות בתור</span><span class="o_field_help">רישום תקבולים וסגירת עבודה</span></button>
+                <button name="action_new_queue" type="object" class="o_field_queue_tile"><span>להשלמת פרטים</span><field name="new_count"/><span class="o_field_queue_empty" invisible="new_count">אין עבודות בתור</span><span class="o_field_help">השלמת לקוח, כתובת ותיאור</span></button>
+                <button name="action_quote_queue" type="object" class="o_field_queue_tile"><span>ממתינות להצעה</span><field name="quote_count"/><span class="o_field_queue_empty" invisible="quote_count">אין עבודות בתור</span><span class="o_field_help">רישום מספר הצעת מחיר</span></button>
+                <button name="action_active_queue" type="object" class="o_field_queue_tile"><span>מתואמות / בביצוע</span><field name="active_count"/><span class="o_field_queue_empty" invisible="active_count">אין עבודות בתור</span><span class="o_field_help">אישור שיבוץ ומעקב אחר הביצוע</span></button>
+                <button name="action_collection_queue" type="object" class="o_field_queue_tile"><span>ממתין לגבייה וסגירה</span><field name="collection_count"/><span class="o_field_queue_empty" invisible="collection_count">אין עבודות בתור</span><span class="o_field_help">רישום תקבולים וסגירת עבודה</span></button>
             </div>
             <section class="o_field_panel" groups="field_work_photos.group_field_finance"><h2>יתרות פתוחות</h2><p class="o_field_help">לבעלים בלבד · סכומים בשקלים · רישום תפעולי כולל מע״מ · כל העבודות הפעילות הזמינות לכם, גם לפני אישור הביצוע</p><field name="currency_id" invisible="1"/><div class="o_field_hub_balances"><div><label for="collection_balance" string="יתרה לגבייה מהלקוחות"/><field name="collection_balance"/></div><div><label for="contractor_balance" string="יתרה לתשלום לקבלנים"/><field name="contractor_balance"/></div></div><p>סכום שלא הוזן עדיין אינו נכלל ביתרות. אלה אינם דוחות הנהלת חשבונות או מדדי הכנסה ורווח.</p></section>
 
