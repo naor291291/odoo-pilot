@@ -75,10 +75,34 @@ def sync_directory(path):
         os.close(fd)
 
 
-def module_state(conn):
+def module_state(conn, module=MODULE):
     with conn.cursor() as cur:
-        cur.execute('SELECT state,latest_version FROM ir_module_module WHERE name=%s', (MODULE,))
+        cur.execute('SELECT state,latest_version FROM ir_module_module WHERE name=%s', (module,))
         return cur.fetchone()
+
+
+def automation_action(state, expected, opt_in):
+    if opt_in not in ('0', '1'):
+        raise Stop('ODOO_AUTOMATION_INSTALL must be 0 or 1')
+    if state is None or state[0] == 'uninstalled':
+        return 'install' if opt_in == '1' else 'skip'
+    return decision(state, expected, False)
+
+
+def direct_profile(cfg, env, crm, addon):
+    # One scheduler only on a steady-state restart. Never run during migrations.
+    direct = env.get('FIELD_DIRECT_INTAKE', '0')
+    inbound = env.get('FIELD_WORK_WHATSAPP_INBOUND', '0')
+    if direct not in ('0','1') or inbound not in ('0','1'):
+        raise Stop('Invalid intake switches')
+    if direct == '1':
+        if crm != 'serve' or addon != 'serve' or env.get('FIELD_WORK_DELIVERY_DB') != cfg['db_name']:
+            raise Stop('Pause intake before changes and verify installed modules and database')
+        cfg['max_cron_threads'] = '1'
+        env['FIELD_INTAKE_ONLY_CRON'] = '1'
+    else:
+        env['FIELD_WORK_WHATSAPP_INBOUND'] = '0'
+    env.update(FIELD_WORK_EMAIL_MODE='off', FIELD_WORK_WHATSAPP_MODE='off', FIELD_WORK_AUTO_STAGES='0')
 
 
 def assert_quiet(conn):
@@ -250,30 +274,56 @@ def main():
                 raise Stop('Another release supervisor is running; no parallel Odoo allowed')
         installed = module_state(conn)
         action = decision(installed, expected, pending.exists())
+        addon = 'field_automation'
+        auto_expected, auto_hash = target(Path('/mnt/extra-addons') / addon)
+        auto_state = module_state(conn, addon)
+        auto_action = automation_action(auto_state, auto_expected, os.getenv('ODOO_AUTOMATION_INSTALL', '0'))
+        auto_record = root / 'automation-applied.json'
+        if auto_record.exists():
+            last_auto = json.loads(auto_record.read_text())
+            if auto_action in ('skip', 'install'):
+                raise Stop('Previously installed automation is missing; inspect restored pair')
+            if last_auto['version'] == auto_expected and last_auto['fingerprint'] != auto_hash:
+                raise Stop('Automation changed without a version increment')
+        if action == 'upgrade' and auto_action == 'install':
+            raise Stop('Finish CRM upgrade before opting into automation installation')
         assert_quiet(conn)
         if applied.exists():
             last = json.loads(applied.read_text())
             if last['version'] == expected and last['fingerprint'] != fingerprint:
                 raise Stop('Module changed without a version increment')
-        config_path = adapter.write_config(cfg)
         env = dict(os.environ)
         for key in ('DB_PASSWORD', 'DATABASE_URL', 'ODOO_ADMIN_PASSWORD', 'POSTGRES_PASSWORD'):
             env.pop(key, None)
-        env.update(FIELD_WORK_EMAIL_MODE='off', FIELD_WORK_WHATSAPP_MODE='off',
-                   FIELD_WORK_WHATSAPP_INBOUND='0', FIELD_WORK_AUTO_STAGES='0')
+        direct_profile(cfg, env, action, auto_action)
+        config_path = adapter.write_config(cfg)
         command = ['odoo', '--config', config_path, '-d', cfg['db_name']]
+        changes = []
         if action == 'upgrade':
+            changes.append(('-u', MODULE, installed[1], expected, fingerprint))
+        if auto_action in ('install', 'upgrade'):
+            changes.append(('-i' if auto_action == 'install' else '-u', addon,
+                            auto_state[1] if auto_action == 'upgrade' else 'uninstalled',
+                            auto_expected, auto_hash))
+        if changes:
             previous = os.environ.get('ODOO_PREVIOUS_RELEASE', '').strip()
             if not previous:
                 raise Stop('Record the previous immutable image/release before upgrading')
-            folder = backup(conn, cfg, root, installed[1], expected, previous)
-            private_json(pending, dict(old_version=installed[1], target=expected,
-                                      fingerprint=fingerprint, backup=str(folder)), exclusive=True)
-            run_child(command + ['-u', MODULE, '--stop-after-init', '--no-http', '--max-cron-threads=0'], env, conn)
+            folder = backup(conn, cfg, root, changes[0][2], changes[0][3], previous)
+            private_json(pending, dict(old_version=changes[0][2], target=changes[0][3],
+                                      fingerprint=changes[0][4], changes=changes, backup=str(folder)), exclusive=True)
+            assert_quiet(conn)
+            # A fresh install is always separate. Two installed addons can upgrade together.
+            run_child(command + [changes[0][0], ','.join(row[1] for row in changes),
+                                 '--stop-after-init', '--no-http', '--max-cron-threads=0'], env, conn)
             if module_state(conn) != ('installed', expected):
-                raise Stop('Upgrade did not install the expected version')
+                raise Stop('Unexpected CRM module version after maintenance')
+            if auto_action != 'skip' and module_state(conn, addon) != ('installed', auto_expected):
+                raise Stop('Unexpected automation version after maintenance')
         private_json(applied, dict(version=expected, fingerprint=fingerprint))
-        if action == 'upgrade':
+        if auto_action != 'skip':
+            private_json(auto_record, dict(version=auto_expected, fingerprint=auto_hash))
+        if changes:
             pending.unlink()
             sync_directory(root)
         # Keep the advisory-lock connection open for the entire serving lifetime.

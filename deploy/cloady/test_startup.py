@@ -10,6 +10,22 @@ from unittest.mock import MagicMock, patch
 import startup as s
 
 class StartupTests(unittest.TestCase):
+    def test_direct_only_after_install(self):
+        cfg = {'db_name':'test', 'max_cron_threads':'0'}
+        env = {'FIELD_WORK_WHATSAPP_INBOUND':'1'}
+        s.direct_profile(cfg,env,'serve','skip')
+        self.assertEqual(env['FIELD_WORK_WHATSAPP_INBOUND'],'0')
+        self.assertEqual(cfg['max_cron_threads'],'0')
+        env.update(FIELD_DIRECT_INTAKE='1',FIELD_WORK_DELIVERY_DB='test',FIELD_WORK_WHATSAPP_INBOUND='1')
+        for action in ('install','upgrade','skip'):
+            with self.assertRaises(s.Stop):
+                s.direct_profile(cfg,env,'serve',action)
+        s.direct_profile(cfg,env,'serve','serve')
+        self.assertEqual(cfg['max_cron_threads'],'1')
+        self.assertEqual(env['FIELD_INTAKE_ONLY_CRON'],'1')
+        self.assertEqual(env['FIELD_WORK_WHATSAPP_INBOUND'],'1')
+        self.assertEqual(env['FIELD_WORK_WHATSAPP_MODE'],'off')
+
     def test_maintenance_returns_before_config_database_or_odoo(self):
         with patch.dict(os.environ, {'ODOO_MAINTENANCE':'1'}, clear=True), patch.object(s,'maintenance') as hold, patch.object(s.importlib.util,'spec_from_file_location') as config, patch.object(s.subprocess,'Popen') as child:
             s.main()
@@ -18,6 +34,21 @@ class StartupTests(unittest.TestCase):
         with patch.dict(os.environ, {'ODOO_MAINTENANCE':'yes'}), patch.object(s,'maintenance') as hold:
             with self.assertRaises(s.Stop): s.main()
         hold.assert_not_called()
+    def test_automation_requires_opt_in(self):
+        for state in (None, ('uninstalled', None)):
+            self.assertEqual(s.automation_action(state, '18.0.1.1.0', '0'), 'skip')
+            self.assertEqual(s.automation_action(state, '18.0.1.1.0', '1'), 'install')
+
+    def test_automation_restarts_and_upgrades(self):
+        for opt in ('0', '1'):
+            self.assertEqual(s.automation_action(('installed', '18.0.1.1.0'), '18.0.1.1.0', opt), 'serve')
+            self.assertEqual(s.automation_action(('installed', '18.0.1.0.0'), '18.0.1.1.0', opt), 'upgrade')
+
+    def test_automation_rejects_unsafe_states(self):
+        for state, opt in ((None, 'yes'), (('installed', '18.0.2.0.0'), '1'), (('to install', None), '0')):
+            with self.assertRaises(s.Stop):
+                s.automation_action(state, '18.0.1.1.0', opt)
+
     def test_same_version_serves(self):
         self.assertEqual(s.decision(('installed','18.0.18.0.0'),'18.0.18.0.0',False),'serve')
     def test_upgrade(self):

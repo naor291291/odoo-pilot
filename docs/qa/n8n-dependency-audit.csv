@@ -1,0 +1,153 @@
+package,severity,direct,affected_range,advisories,disposition
+@1password/connect,moderate,False,1.2.0 - 1.4.2,,Untriaged npm test installation; not a deployed-image exposure finding
+@asteasolutions/zod-to-openapi,high,False,<=8.0.0-beta.4,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/client-bedrock-runtime,high,False,3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/client-cognito-identity,critical,False,3.529.1 - 3.840.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/client-s3,critical,False,3.529.1 - 3.842.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/client-secrets-manager,critical,False,<=3.895.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/client-sso,critical,False,3.529.1 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/core,critical,False,3.529.1 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-cognito-identity,critical,False,3.529.1 - 3.840.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-env,critical,False,3.667.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-http,critical,False,3.667.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-ini,critical,False,3.667.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-login,high,False,<=3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-node,critical,False,3.667.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-process,critical,False,3.667.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-sso,critical,False,3.529.1 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-provider-web-identity,critical,False,3.667.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/credential-providers,critical,False,3.529.1 - 3.840.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/middleware-flexible-checksums,critical,False,3.666.0 - 3.840.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/middleware-sdk-s3,critical,False,3.624.0 - 3.840.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/middleware-user-agent,critical,False,3.666.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/nested-clients,critical,False,<=3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/signature-v4-multi-region,critical,False,3.624.0 - 3.840.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/token-providers,critical,False,3.730.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/util-user-agent-node,critical,False,3.666.0 - 3.840.0 || 3.894.0 - 3.972.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@aws-sdk/xml-builder,high,False,3.894.0 - 3.972.2,,Untriaged npm test installation; not a deployed-image exposure finding
+@azure/identity,moderate,False,1.2.0-alpha.20200903.1 - 4.13.0 || 4.14.0-alpha.20251106.5 - 4.14.0-beta.5,,Untriaged npm test installation; not a deployed-image exposure finding
+@azure/msal-node,high,False,<=7.0.2,https://github.com/advisories/GHSA-xcx6-jx8p-x3h5,Untriaged npm test installation; not a deployed-image exposure finding
+@browserbasehq/stagehand,high,False,<=4.3.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@confluentinc/kafka-javascript,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@daytona/sdk,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@getzep/zep-cloud,critical,False,<=4.0.1,,Untriaged npm test installation; not a deployed-image exposure finding
+@getzep/zep-js,critical,False,>=2.0.0-b.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@hono/node-server,moderate,False,1.19.10 - 2.1.2,https://github.com/advisories/GHSA-rmxm-3fg6-px4f,Untriaged npm test installation; not a deployed-image exposure finding
+@kafkajs/confluent-schema-registry,moderate,False,2.0.0 - 3.9.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/classic,moderate,False,<=1.0.31,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/cohere,moderate,False,0.2.0 - 1.0.4,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/community,critical,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/google-common,moderate,False,0.0.5 - 2.1.28 || >=3.0.0-dev-1765937705265,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/google-gauth,moderate,False,0.0.5 - 2.1.28 || >=3.0.0-dev-1765937705265,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/google-vertexai,moderate,False,0.0.5 - 2.1.28 || >=3.0.0-dev-1765937705265,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/ollama,moderate,False,<=1.2.6,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/pinecone,moderate,False,<=1.0.1,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/qdrant,moderate,False,<=1.0.1,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/redis,moderate,False,1.1.0 - 1.1.1,,Untriaged npm test installation; not a deployed-image exposure finding
+@langchain/weaviate,moderate,False,<=1.0.1,,Untriaged npm test installation; not a deployed-image exposure finding
+@mapbox/node-pre-gyp,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@microsoft/agents-activity,high,False,<=1.10.1 || 1.11.0-beta.1.gbb71e7eb94,,Untriaged npm test installation; not a deployed-image exposure finding
+@microsoft/agents-hosting,high,False,<=1.10.1 || 1.11.0-beta.1.gbb71e7eb94,,Untriaged npm test installation; not a deployed-image exposure finding
+@microsoft/opentelemetry,moderate,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/agents,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/ai-node-sdk,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/ai-utilities,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/ai-workflow-builder,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/api-types,high,False,>=0.3.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-common,high,False,>=0.3.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-apps,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-code-sandbox,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-data-table,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-execution-ledger,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-execution-limits,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-insights,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-quick-connect,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-module-workflow-builder,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-network,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/backend-services,high,False,>=1.2.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/blob-storage,critical,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/chat-hub,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/client-oauth2,moderate,False,>=1.14.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/composables,high,False,>=1.23.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/config,high,False,>=1.36.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/db,high,False,>=0.3.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/decorators,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/design-system,high,False,>=2.35.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/engine,high,False,>=0.2.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/expression-runtime,high,False,>=0.14.3,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/i18n,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/inbound-auth,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/instance-ai,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/json-schema-to-zod,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/mcp-apps,high,False,>=0.6.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/mcp-browser,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/n8n-nodes-langchain,critical,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/node-engine-compatibility,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/permissions,high,False,>=0.24.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/scheduler,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/syslog-client,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/task-runner,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/telemetry,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/typeorm,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/workflow-engine-check,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@n8n/workflow-sdk,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+@opentelemetry/instrumentation-http,moderate,False,>=0.204.0 <0.222.0,https://github.com/advisories/GHSA-3v2p-hm54-8qcq,Untriaged npm test installation; not a deployed-image exposure finding
+@oracle/langchain-oracledb,moderate,False,<=1.0.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@qdrant/js-client-rest,moderate,False,>=1.19.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@rudderstack/rudder-sdk-node,moderate,False,>=1.0.1-beta.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@sentry/bundler-plugins,moderate,False,<=11.10.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@sentry/node,moderate,False,11.0.0-alpha.0 - 11.10.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@sentry/node-native,moderate,False,11.0.0-alpha.0 - 11.10.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@sentry/profiling-node,moderate,False,11.0.0-alpha.0 - 11.10.0,,Untriaged npm test installation; not a deployed-image exposure finding
+@stablelib/ed25519,moderate,False,<=2.0.2,https://github.com/advisories/GHSA-x3ff-w252-2g7j,Untriaged npm test installation; not a deployed-image exposure finding
+@tootallnate/once,low,False,<2.0.1,https://github.com/advisories/GHSA-vpq2-c234-7xj6,Untriaged npm test installation; not a deployed-image exposure finding
+adm-zip,high,False,<=0.6.0,https://github.com/advisories/GHSA-7q85-xj36-vmfc https://github.com/advisories/GHSA-8238-w5pm-2374 https://github.com/advisories/GHSA-c6fg-446q-cg94 https://github.com/advisories/GHSA-j5f4-cc29-5x44 https://github.com/advisories/GHSA-p634-w6r4-rjp2 https://github.com/advisories/GHSA-rcw4-f5rp-g42v https://github.com/advisories/GHSA-vwc7-r8mq-g2x9 https://github.com/advisories/GHSA-xcpc-8h2w-3j85,Untriaged npm test installation; not a deployed-image exposure finding
+ajv,moderate,False,7.0.0-alpha.0 - 8.17.1,https://github.com/advisories/GHSA-2g4f-4pwh-qvx6,Untriaged npm test installation; not a deployed-image exposure finding
+bull,moderate,False,>=2.0.0,,Untriaged npm test installation; not a deployed-image exposure finding
+cacache,high,False,14.0.0 - 18.0.4,,Untriaged npm test installation; not a deployed-image exposure finding
+cohere-ai,moderate,False,7.2.0 - 7.17.1,,Untriaged npm test installation; not a deployed-image exposure finding
+element-plus,moderate,False,<=2.11.0,https://github.com/advisories/GHSA-5m5x-9j46-h678,Untriaged npm test installation; not a deployed-image exposure finding
+engine.io-client,high,False,0.7.0 || 0.7.8 - 0.7.9 || >=6.0.0,,Untriaged npm test installation; not a deployed-image exposure finding
+epub2,high,False,*,,Untriaged npm test installation; not a deployed-image exposure finding
+express-handlebars,moderate,False,7.0.0 - 8.0.4,,Untriaged npm test installation; not a deployed-image exposure finding
+fast-xml-parser,critical,False,<=5.12.0,https://github.com/advisories/GHSA-37qj-frw5-hhjh https://github.com/advisories/GHSA-474x-hrwr-fgx4 https://github.com/advisories/GHSA-7cfw-w2rf-f3jc https://github.com/advisories/GHSA-8gc5-j5rx-235r https://github.com/advisories/GHSA-fj3w-jwp8-x2g3 https://github.com/advisories/GHSA-gh4j-gqv2-49f6 https://github.com/advisories/GHSA-jmr7-xgp7-cmfj https://github.com/advisories/GHSA-jp2q-39xq-3w4g https://github.com/advisories/GHSA-m7jm-9gc2-mpf2,Untriaged npm test installation; not a deployed-image exposure finding
+form-data,critical,False,4.0.0 - 4.0.5,https://github.com/advisories/GHSA-fjxv-7rqg-78g4 https://github.com/advisories/GHSA-hmw2-7cc7-3qxx,Untriaged npm test installation; not a deployed-image exposure finding
+gaxios,moderate,False,6.4.0 - 6.7.1 || 7.1.3,,Untriaged npm test installation; not a deployed-image exposure finding
+gcp-metadata,moderate,False,8.1.3 - 8.1.4,,Untriaged npm test installation; not a deployed-image exposure finding
+glob,moderate,False,9.0.0 - 14.0.5,https://github.com/advisories/GHSA-3g3m-2fjr-6pw4 https://github.com/advisories/GHSA-qxr8-q827-836c,Untriaged npm test installation; not a deployed-image exposure finding
+google-gax,moderate,False,5.0.5 - 5.0.8,,Untriaged npm test installation; not a deployed-image exposure finding
+http-proxy-agent,low,False,4.0.1,,Untriaged npm test installation; not a deployed-image exposure finding
+langsmith,high,False,<=0.5.26,https://github.com/advisories/GHSA-3644-q5cj-c5c7 https://github.com/advisories/GHSA-fw9q-39r9-c252 https://github.com/advisories/GHSA-rr7j-v2q5-chgv,Untriaged npm test installation; not a deployed-image exposure finding
+linkify-it,high,False,<=5.0.1,https://github.com/advisories/GHSA-22p9-wv53-3rq4 https://github.com/advisories/GHSA-v245-v573-v5vm,Untriaged npm test installation; not a deployed-image exposure finding
+mailparser,high,False,2.1.0 - 3.9.10,,Untriaged npm test installation; not a deployed-image exposure finding
+make-fetch-happen,high,False,7.1.1 - 14.0.0,,Untriaged npm test installation; not a deployed-image exposure finding
+markdown-it,high,False,<=14.3.2,https://github.com/advisories/GHSA-253c-mchw-3w2r https://github.com/advisories/GHSA-38c4-r59v-3vqw https://github.com/advisories/GHSA-6v5v-wf23-fmfq https://github.com/advisories/GHSA-r7fv-28h4-cvq7 https://github.com/advisories/GHSA-vfgh-jcmw-g37q,Untriaged npm test installation; not a deployed-image exposure finding
+minifaker,moderate,False,>=1.26.0,,Untriaged npm test installation; not a deployed-image exposure finding
+minimatch,moderate,False,7.0.0 - 11.0.7,https://github.com/advisories/GHSA-c859-jr93-m5j4 https://github.com/advisories/GHSA-g3hv-75wg-m249,Untriaged npm test installation; not a deployed-image exposure finding
+n8n,high,True,>=0.108.0,,Untriaged npm test installation; not a deployed-image exposure finding
+n8n-core,high,False,>=1.58.0,,Untriaged npm test installation; not a deployed-image exposure finding
+n8n-nodes-base,critical,False,0.72.0 - 0.112.0 || >=0.171.0,,Untriaged npm test installation; not a deployed-image exposure finding
+n8n-workflow,high,False,>=1.76.0,,Untriaged npm test installation; not a deployed-image exposure finding
+node-gyp,high,False,<=10.3.1,,Untriaged npm test installation; not a deployed-image exposure finding
+nodemailer,high,False,<=10.1.3,https://github.com/advisories/GHSA-268h-hp4c-crq3 https://github.com/advisories/GHSA-2x7j-588g-ccc2 https://github.com/advisories/GHSA-39m8-27wv-hr27 https://github.com/advisories/GHSA-4ffr-jq9g-5ffx https://github.com/advisories/GHSA-4g23-2xm8-66gc https://github.com/advisories/GHSA-6vj9-mwq6-2f5v https://github.com/advisories/GHSA-85x2-q946-cp5h https://github.com/advisories/GHSA-8c8m-p3m8-cjg8 https://github.com/advisories/GHSA-8m3c-c648-2xjj https://github.com/advisories/GHSA-8vvx-rff5-p5rq https://github.com/advisories/GHSA-c7w3-x93f-qmm8 https://github.com/advisories/GHSA-cc9r-2j5m-2m83 https://github.com/advisories/GHSA-g73g-hqqh-jr95 https://github.com/advisories/GHSA-m943-m63m-w62w https://github.com/advisories/GHSA-p6gq-j5cr-w38f https://github.com/advisories/GHSA-r7g4-qg5f-qqm2 https://github.com/advisories/GHSA-v53p-9fqp-m79j https://github.com/advisories/GHSA-vvjj-xcjg-gr5g https://github.com/advisories/GHSA-wmmp-3585-3rmp https://github.com/advisories/GHSA-wqvq-jvpq-h66f,Untriaged npm test installation; not a deployed-image exposure finding
+openai,high,False,4.55.0 - 5.23.2,,Untriaged npm test installation; not a deployed-image exposure finding
+qs,moderate,False,<=6.16.0,https://github.com/advisories/GHSA-4mjr-xmp4-gh2g https://github.com/advisories/GHSA-6pq8-jhm2-2vcw https://github.com/advisories/GHSA-6rw7-vpxm-498p https://github.com/advisories/GHSA-q8mj-m7cp-5q26 https://github.com/advisories/GHSA-w7fw-mjwx-w883,Untriaged npm test installation; not a deployed-image exposure finding
+rimraf,moderate,False,4.2.0 - 6.1.1,,Untriaged npm test installation; not a deployed-image exposure finding
+sanitize-html,moderate,False,2.18.0,https://github.com/advisories/GHSA-c9rx-x947-fp3h,Untriaged npm test installation; not a deployed-image exposure finding
+showdown,moderate,False,*,https://github.com/advisories/GHSA-22g5-r2x5-97cx https://github.com/advisories/GHSA-cr32-g25g-vxjj https://github.com/advisories/GHSA-rmmh-p597-ppvv,Untriaged npm test installation; not a deployed-image exposure finding
+snowflake-sdk,high,False,1.12.0 - 3.3.0,,Untriaged npm test installation; not a deployed-image exposure finding
+socket.io-client,high,False,>=4.3.0,,Untriaged npm test installation; not a deployed-image exposure finding
+sqlite3,high,False,5.0.0 - 5.1.7,,Untriaged npm test installation; not a deployed-image exposure finding
+standardwebhooks,moderate,False,>=1.4.0,,Untriaged npm test installation; not a deployed-image exposure finding
+stream-json,moderate,False,<=3.5.0,https://github.com/advisories/GHSA-528h-pc64-c93x https://github.com/advisories/GHSA-hqr4-qq8f-hg3x https://github.com/advisories/GHSA-mjw6-4jj6-33hc,Untriaged npm test installation; not a deployed-image exposure finding
+sucrase,moderate,False,3.35.0,,Untriaged npm test installation; not a deployed-image exposure finding
+tar,critical,False,<=8.0.1,https://github.com/advisories/GHSA-23hp-3jrh-7fpw https://github.com/advisories/GHSA-25mm-r35j-6hgm https://github.com/advisories/GHSA-34x7-hfp2-rc4v https://github.com/advisories/GHSA-3wwj-8j6r-q339 https://github.com/advisories/GHSA-4pf9-5fpx-xmr6 https://github.com/advisories/GHSA-6wwr-g865-f46r https://github.com/advisories/GHSA-72fp-85cc-g945 https://github.com/advisories/GHSA-7c32-79xj-j3jp https://github.com/advisories/GHSA-83g3-92jg-28cx https://github.com/advisories/GHSA-8qq5-rm4j-mr97 https://github.com/advisories/GHSA-8x88-c5mf-7j5w https://github.com/advisories/GHSA-98v3-7xjr-fg83 https://github.com/advisories/GHSA-9hmx-4f52-v64x https://github.com/advisories/GHSA-9ppj-qmqm-q256 https://github.com/advisories/GHSA-ffhw-4r4q-5cwv https://github.com/advisories/GHSA-gvrf-jx37-rjv5 https://github.com/advisories/GHSA-gvwx-54wh-qm9j https://github.com/advisories/GHSA-hqgx-p3r3-2cfg https://github.com/advisories/GHSA-jmj2-9c5q-vw73 https://github.com/advisories/GHSA-mhqm-9wj8-w7r4 https://github.com/advisories/GHSA-mpg7-vg3p-wc3m https://github.com/advisories/GHSA-p96f-8xj2-g85p https://github.com/advisories/GHSA-ph3c-p786-j4rp https://github.com/advisories/GHSA-qffp-2rhf-9h96 https://github.com/advisories/GHSA-qv2w-fc3h-pm27 https://github.com/advisories/GHSA-r292-9mhp-454m https://github.com/advisories/GHSA-r6q2-hw4h-h46w https://github.com/advisories/GHSA-rgjp-p5j7-w36x https://github.com/advisories/GHSA-vmf3-w455-68vh https://github.com/advisories/GHSA-w8wr-v893-vjvp https://github.com/advisories/GHSA-wpwg-r92p-fjjh https://github.com/advisories/GHSA-xm6h-2993-3ch9,Untriaged npm test installation; not a deployed-image exposure finding
+toml,high,False,<=5.0.0,https://github.com/advisories/GHSA-4qx8-w7c3-pj3p https://github.com/advisories/GHSA-82x6-q7mm-w9cf https://github.com/advisories/GHSA-9j65-hcg3-gc64 https://github.com/advisories/GHSA-9qmh-m7c6-f92p https://github.com/advisories/GHSA-h895-cgqg-jf52 https://github.com/advisories/GHSA-v5mp-jgw5-2x6j,Untriaged npm test installation; not a deployed-image exposure finding
+ts-ics,high,False,<=1.6.8,,Untriaged npm test installation; not a deployed-image exposure finding
+undici,high,False,7.0.0 - 7.30.0,https://github.com/advisories/GHSA-2m5v-pch6-74hx https://github.com/advisories/GHSA-4qv8-2p9j-2685 https://github.com/advisories/GHSA-4w7w-5xrc-9h26 https://github.com/advisories/GHSA-55wc-3pg8-jfw6 https://github.com/advisories/GHSA-9fm3-97px-rjf6 https://github.com/advisories/GHSA-f72v-6w45-q472 https://github.com/advisories/GHSA-qrxm-fqhp-jwvm https://github.com/advisories/GHSA-xjj6-f33q-929c,Untriaged npm test installation; not a deployed-image exposure finding
+uuid,moderate,False,<11.1.1,https://github.com/advisories/GHSA-w5hq-g745-h8pq,Untriaged npm test installation; not a deployed-image exposure finding
+weaviate-client,moderate,False,3.0.0-alpha.0 - 3.12.1,,Untriaged npm test installation; not a deployed-image exposure finding
+ws,high,False,8.0.0 - 8.22.2,https://github.com/advisories/GHSA-37g9-w4hg-h9qr https://github.com/advisories/GHSA-96hv-2xvq-fx4p,Untriaged npm test installation; not a deployed-image exposure finding
+zod,high,False,<4.6.6,https://github.com/advisories/GHSA-mrhx-c7xc-m3w5,Untriaged npm test installation; not a deployed-image exposure finding
+zod-from-json-schema,high,False,<=0.4.2,,Untriaged npm test installation; not a deployed-image exposure finding
+zod-to-json-schema,high,False,<=3.24.6,,Untriaged npm test installation; not a deployed-image exposure finding

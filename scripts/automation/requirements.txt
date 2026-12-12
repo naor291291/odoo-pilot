@@ -1,0 +1,2 @@
+# PDF extraction dependency; shared Odoo financial/runtime libraries are not replaced.
+pdfminer.six==20260107 --hash=sha256:366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9

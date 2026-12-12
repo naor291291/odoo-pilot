@@ -1,0 +1,8 @@
+.o_field_automation {
+    /*rtl:ignore*/ direction: rtl;
+    text-align: start;
+    .o_field_widget { overflow-wrap: anywhere; }
+    .o_field_widget[name="customer_phone"],
+    .o_field_widget[name="customer_email"],
+    .o_field_widget[name="event_id"] { /*rtl:ignore*/ direction: ltr; text-align: right; }
+}

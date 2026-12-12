@@ -317,3 +317,12 @@ The disposable pilot setup replaces only the exact default company name `My Comp
 ב־28.11.2026 נפרס קומיט `22f600f` לאותה אפליקציה, והמודול שודרג ל־`18.0.18.0.1`. תוקנו ואומתו תפריט גבייה כפול, תוויות בעברית, שמות קובצי PDF וחיפוש גבייה שהושלמה. אומת שימור משתמשים, סיסמאות, הרשאות, 16 טבלאות עסקיות ו־60 הפניות לקבצים (כולל נתוני הבדיקה). 13 מתוך 15 דרישות קבלה עברו בדפדפן; התחברות ובידוד קבלנים ואימות מובייל מלא עדיין חסומים. תצוגת הכרטיס המרכזי נשמרה ברענון; הבדל הקישור הישיר שנצפה קודם לא שוחזר. אין עדיין אישור מסירה מלא. [מטריצת הקבלה והחסמים](docs/qa/live-acceptance-20261128.md).
 
 הצלבה סופית מול שני המיילים המקוריים של איריס גילתה דרישת המשך שלא נכללה במלואה ב־15 בדיקות הקבלה: תורי הצעה/תיאום צריכים להתעדכן לפי השדות בכרטיס. כרגע הם עדיין תלויי סטטוס, ועבודת בדיקה עם הצעה נשארה בתור הפניות החדשות. שתי בדיקות פורטל/מובייל נדחו באישור המשתמש, אך הפער הנוסף אינו מסומן כהושלם; אין עדיין אישור מסירה מלאה. פרטי החיוב והפער מופיעים בדוח הקבלה המקושר.
+
+### Email/PDF automation MVP (development only)
+
+The optional `field_automation` addon and inactive n8n workflow provide human-reviewed
+Hebrew intake without creating financial debt. See [MVP scope and evidence](docs/qa/n8n-mvp.md)
+and [Git hosting candidate and rollout gates](deploy/n8n/README.md). This feature is
+not installed or enabled in Production.
+
+Gmail + WhatsApp automation MVP (development only): [scope, setup and release gates](docs/qa/whatsapp-mvp.md).

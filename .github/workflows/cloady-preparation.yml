@@ -24,6 +24,22 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Stage CRM controls from reviewed PR 30 for combined acceptance only
+        if: github.event.pull_request.number == 29
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 451d2fdb9e0fb5b63e354fb739003601e84163d9
+          path: .release-crm
+          sparse-checkout: addons/field_work_photos
+          persist-credentials: false
+      - name: Check both addon versions in disposable test checkout
+        if: github.event.pull_request.number == 29
+        run: |
+          test "$(git -C .release-crm rev-parse HEAD)" = 451d2fdb9e0fb5b63e354fb739003601e84163d9
+          mv addons/field_work_photos "$RUNNER_TEMP/base-crm"
+          mv .release-crm/addons/field_work_photos addons/
+          grep -F '18.0.18.0.3' addons/field_work_photos/__manifest__.py
+          echo 'TEST_COMBINED_CRM=1' >> "$GITHUB_ENV"
       - name: Focused safety checks and configuration validation
         env:
           DB_PASSWORD: synthetic_ci_only
@@ -40,7 +56,12 @@ jobs:
           docker run --rm --network host --entrypoint python3 -e CLOADY_SYNTHETIC_TEST=1 -v "$PWD/deploy/cloady:/tests:ro" cloady-odoo:ci /tests/test_postgres.py
       - name: Actual single-module migration and restart from previous release
         run: |
-          git fetch --depth=1 origin 693156a61e85c5df386c581cf8a20406213b4c76
+          previous=693156a61e85c5df386c581cf8a20406213b4c76
+          if [ "${TEST_COMBINED_CRM:-0}" = 1 ]; then
+            previous=22f600f6205746c2d8030b4e39abcbea0a4f7f0f
+          fi
+          git fetch --depth=1 origin "$previous"
+          test "$(git rev-parse FETCH_HEAD)" = "$previous"
           mkdir .cloady-old-addons
           git archive FETCH_HEAD addons | tar -x -C .cloady-old-addons --strip-components=1
           python3 deploy/cloady/test_migration.py
