@@ -37,6 +37,8 @@ def deliver():
     env.cr.commit()
     env.invalidate_all()
     Attempts._cron_deliver()
+    # Delivery commits through independent cursors. End the repeatable-read snapshot.
+    env.cr.commit()
     env.invalidate_all()
 def meta(url,**kwargs):
     assert url.startswith('https://graph.facebook.com/v25.0/987654000/')
@@ -89,3 +91,7 @@ with patch('requests.post',side_effect=meta) as transport:
     assert lead.field_work_queue=='paid'
     env.cr.commit()
 print('PASS synthetic dispatch, travel, review, owner activity, invoice, receipt, partial payment and closure')
+
+with open(os.environ['SYNTHETIC_ACTION_IDS'],'w') as ids:
+    for key in ('notice_action','history_action'):
+        print(env.ref('field_automation.'+key).id,file=ids)

@@ -139,14 +139,17 @@ mongodb. The npm graph differs from the shipped pnpm image. Do not combine count
 The previous CSV inventories are historical. No downgrade or blanket overrides.
 
 The actual Linux amd64 Docker candidate was built from the pinned 2.50.9 index
-and scanned by Trivy 0.77.0 in [CI](https://github.com/naor291291/odoo-pilot/actions/runs/48969645789).
-[All 67 critical/high package-version results](n8n-image-review.csv) correspond
-to one distinct critical and 40 distinct high IDs. CVE-2026-126837 affects MongoDB
+and scanned by Trivy 0.77.0 in [CI](https://github.com/naor291291/odoo-pilot/actions/runs/48991758203).
+[All 29 critical/high package-version results](n8n-image-review.csv) correspond
+to one distinct critical and 22 distinct high IDs. CVE-2026-126837 affects MongoDB
 drivers 6.11.0 and 6.21.0. Both lack the 7.8.0 fix. The SRV connection prerequisite
 is absent from the two reviewed workflows: SQLite only, no MongoDB credential,
 URI or allowed node. This scopes exposure for the current flows only. It does
 not clear the installed drivers, future workflows, editor or compromised credentials.
-High findings include the TLS libraries, XML handling, archive tools, UI and proxy
+The npm-free build and signed Alpine XML/TLS fixes reduced 67 occurrences to 29.
+Image ID: `sha256:c8b20321cb0a97e74915dfb84855d8140031f5f71d1a33fd73970303429dfb3c`.
+Reviewed 2.50.9 readers in github-archive.js and tar-package-reader.js and the
+server.js diagnostics registration. Remaining High findings include archive tools, UI, Mongo and proxy
 components. Review supported patched builds and rescan before production.
 Do not replace internal pnpm packages or copy system libraries across distributions.
 Public API, community packages and saving failed execution payloads are disabled.

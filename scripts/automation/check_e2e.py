@@ -210,7 +210,7 @@ env.cr.commit()
                     browser.close()
             from check_whatsapp_e2e import run as check_whatsapp
             wa_checks=check_whatsapp(root=ROOT,tmp=tmp,url=URL,token=token,secret=secret,original_pdf=original,call=call,n8n=n8n,lead=lead,browser_approve=approve_whatsapp_in_browser if browser_checked else None)
-            delivery_env=dict(env, SYNTHETIC_WORK=str(lead['id']), FIELD_WORK_WHATSAPP_MODE='test',
+            delivery_env=dict(env, SYNTHETIC_ACTION_IDS=str(tmp/'action-ids'), SYNTHETIC_WORK=str(lead['id']), FIELD_WORK_WHATSAPP_MODE='test',
                 FIELD_WORK_WHATSAPP_TEST_RECIPIENT='972500000000',FIELD_WORK_WHATSAPP_TOKEN='synthetic-only',
                 FIELD_WORK_WHATSAPP_API_VERSION='v25.0',**{'FIELD_WORK_WHATSAPP_'+k.upper()+'_TEMPLATE':'synthetic_'+k
                     for k in ('dispatch','review','travel','invoice','receipt','invoice_receipt')})
@@ -224,8 +224,8 @@ env.cr.commit()
                     page.goto(URL+'/web/login');page.locator('#login').fill('synthetic.automation.ops');page.locator('#password').fill(password)
                     page.get_by_role('button',name='Log in',exact=True).click()
                     page.wait_for_url('**/odoo**',timeout=60000)
-                    for action,filename,count in [('notice_action','05-outbound-rules',4),('history_action','06-notice-history',5)]:
-                        action_id=call('ir.actions.act_window','search',[[['res_model','=',('field.automation.notice' if action=='notice_action' else 'field.work.delivery.attempt')],['view_mode','=','list,form' if action=='notice_action' else 'list']]],{'limit':1})[0]
+                    rules,history=map(int,(tmp/'action-ids').read_text().splitlines())
+                    for action_id,filename,count in [(rules,'05-outbound-rules',4),(history,'06-notice-history',5)]:
                         page.goto(URL+'/odoo/action-'+str(action_id))
                         page.locator('.o_data_row').nth(count-1).wait_for(timeout=40000)
                         page.screenshot(path=str(OUTPUT/(filename+'.png')),full_page=True)
