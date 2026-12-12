@@ -5,6 +5,7 @@ import json
 import os
 from io import BytesIO
 from pathlib import Path
+import re
 import secrets
 from PIL import Image
 from pypdf import PdfWriter
@@ -75,9 +76,16 @@ with sync_playwright() as p:
                   'receipt': 'קבלה', 'invoice_receipt': 'חשבונית מס קבלה'}
         dialog.locator('[name="kind"] select').select_option(label=labels[kind])
         input_field('number', dialog).fill(number)
-        input_field('amount', dialog).fill(str(amount))
+        if kind in ('proforma', 'invoice'):
+            input_field('charge_ref', dialog).fill('main-' + token)
+        total = input_field('amount', dialog)
+        total.click()
+        total.fill(str(amount))
+        total.press('Tab')
+        expect(total).to_have_value(re.compile(r'^' + str(amount) + r'(?:[.,]00)?$'))
         if pdf:
             dialog.locator('input[type="file"]').set_input_files({'name': number + '.pdf', 'mimeType': 'application/pdf', 'buffer': pdf})
+            expect(dialog.locator('[name="pdf"] input:not([type="file"]):visible')).to_have_value(number + '.pdf')
         dialog.get_by_role('button', name='שמור וסגור', exact=True).click()
         expect(dialog).to_have_count(0)
         save()
