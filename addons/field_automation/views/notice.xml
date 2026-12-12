@@ -28,7 +28,7 @@
     <field name="inherit_id" ref="field_work_photos.view_field_workcard"/>
     <field name="arch" type="xml">
       <xpath expr="//button[@name='action_workcard_dispatch']" position="after"><button name="action_notify_travel" string="הטכנאי בדרך" type="object" invisible="field_dispatch_code != 'field'" groups="field_work_photos.group_field_dispatcher" confirm="להכניס הודעת יציאה לתור השליחה?"/></xpath>
-      <xpath expr="//field[@name='field_site_address']" position="after"><field name="field_travel_consent" groups="field_work_photos.group_field_dispatcher"/></xpath>
+      <xpath expr="//field[@name='field_whatsapp_opt_in']" position="after"><field name="field_travel_consent" groups="field_work_photos.group_field_dispatcher"/></xpath>
       <xpath expr="//field[@name='field_document_history_ids']/list/field[@name='pdf']" position="after"><button name="action_send_billing" string="שליחה בוואטסאפ" type="object" invisible="not id or not pdf or kind not in ('receipt','invoice','invoice_receipt')" groups="field_work_photos.group_field_finance" confirm="לשלוח את המסמך ללקוח לפי פרטי ההסכמה בכרטיס?"/></xpath>
     </field>
   </record>

@@ -85,3 +85,14 @@ class TestNotice(TransactionCase):
             row.with_user(self.worker).check_access('read')
         with self.assertRaises(AccessError):
             self.rules.with_user(self.ops).write({'enabled':False})
+
+    def test_queued_notice_does_not_follow_a_changed_customer(self):
+        self.lead.action_workcard_dispatch()
+        self.lead.action_notify_travel()
+        partner = self.env['res.partner'].create(dict(name='Second synthetic customer', mobile='0500000001'))
+        self.lead.write({'partner_id': partner.id})
+        self.assertFalse(self.lead.field_travel_consent)
+        self.assertFalse(self.lead.field_whatsapp_opt_in)
+        with patch.object(outbound, 'send_event') as send:
+            self.assertEqual(self.events('travel')._deliver()[0], 'superseded')
+            send.assert_not_called()

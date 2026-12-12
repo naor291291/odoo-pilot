@@ -151,7 +151,10 @@ env.cr.commit()
                     page.screenshot(path=str(OUTPUT/'01-hebrew-review.png'),full_page=True)
                     page.get_by_role('button',name='אשר ופתח עבודה',exact=True).click()
                     page.locator('.o_field_central_workcard').wait_for(timeout=30000)
-                    page.wait_for_timeout(1500)
+                    # The setup group is hidden on an existing workcard. Consent must
+                    # be visible next to document consent, not in the creation group.
+                    for consent in ('field_whatsapp_opt_in', 'field_travel_consent'):
+                        page.locator('.o_field_widget[name="'+consent+'"]').wait_for(state='visible',timeout=20000)
                     page.screenshot(path=str(OUTPUT/'02-created-work.png'),full_page=True)
                     assert not errors,errors
                     browser.close()
