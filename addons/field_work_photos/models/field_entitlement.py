@@ -53,6 +53,8 @@ class FieldWorkEntitlement(models.Model):
     approved_at = fields.Datetime(string='מועד אישור הסכום', required=True)
     closed_at = fields.Datetime(string='מועד סגירת העבודה', required=True)
     net_estimate = fields.Monetary(string='אומדן היסטורי לפני מע״מ', required=True)
+    profit_snapshot = fields.Monetary(string='רווח לאחר עלויות העבודה לפני מע״מ')
+    has_profit_snapshot = fields.Boolean()
     sale_net = fields.Monetary(string='עסקה היסטורית לפני מע״מ', required=True)
     applied_rate = fields.Float(string='אחוז היסטורי')
     sheet_category = fields.Selection(SHEET_CATEGORIES, string='קטגוריה לפי הגיליון')
@@ -95,6 +97,7 @@ class FieldWorkEntitlement(models.Model):
                 'event_date': business_date(now), 'reason': reason, 'recorded_by': self.env.uid,
                 'reversal_of_id': row.id, 'approved_by': row.approved_by.id,
                 'approved_at': row.approved_at, 'closed_at': row.closed_at,
+                'profit_snapshot': row.profit_snapshot, 'has_profit_snapshot': row.has_profit_snapshot,
                 'net_estimate': row.net_estimate, 'sale_net': row.sale_net,
                 'applied_rate': row.applied_rate,
                 'sheet_category': row.sheet_category, 'sheet_amount': -row.sheet_amount,
@@ -116,6 +119,7 @@ class FieldWorkEntitlement(models.Model):
                 'closed_at': lead.field_closed_at,
                 'net_estimate': lead_sudo.field_contractor_cost,
                 'sale_net': lead_sudo.field_sale_amount,
+                'profit_snapshot': lead_sudo.field_gross_profit, 'has_profit_snapshot': True,
                 'applied_rate': lead_sudo.field_applied_rate,
             }]
             if lead_sudo.field_sheet_category:

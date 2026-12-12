@@ -29,6 +29,8 @@ class FieldWorkDocument(models.Model):
     amount = fields.Monetary(currency_field='currency_id', string='סכום כולל מע״מ')
     amount_known = fields.Boolean(string='סכום הוזן', default=True, readonly=True,
         help='בחשבונית היסטורית ללא סכום מתועד נשמר המסמך בלי להמציא סכום חוב.')
+    charge_ref = fields.Char(string='מזהה חיוב עצמאי', size=64,
+        help='ריק לחיוב הראשי. לתוספת הזינו מזהה חדש. במעבר לחשבונית או למסמך מתקן שמרו על אותו מזהה.')
     filename = fields.Char(string='שם קובץ')
     pdf = fields.Binary(string='מסמך PDF', attachment=False)
     _sql_constraints = [('work_document_number_unique', 'unique(lead_id, kind, number)', 'מספר המסמך כבר קיים בעבודה.')]
@@ -48,6 +50,7 @@ class FieldWorkDocument(models.Model):
     def _create_documents(self, values_list, update_debt=True):
         if not self.env.su and not self.env.user.has_group(OPS):
             raise AccessError('רישום מסמך מחייב הרשאת תפעול.')
+        self.env['crm.lead']._check_document_operator()
         prepared = []
         seen = set()
         for values in values_list:
@@ -69,6 +72,10 @@ class FieldWorkDocument(models.Model):
             if key in seen or self.search_count([('lead_id', '=', lead.id), ('kind', '=', values.get('kind')), ('number', '=', number)]):
                 raise ValidationError('מספר המסמך כבר קיים בעבודה. לא נוצר חיוב נוסף.')
             seen.add(key)
+            ref = (values.get('charge_ref') or '').strip().casefold()
+            if ref and (len(ref) > 64 or values.get('kind') not in ('proforma', 'invoice', 'invoice_receipt')):
+                raise ValidationError('מזהה חיוב מיועד למסמך חיוב בלבד, עד 64 תווים.')
+            values['charge_ref'] = ref or False
             values['number'] = number
             values['amount'] = self.env.ref('base.ILS').round(amount)
             values['amount_known'] = not (not update_debt and values.get('kind') in ('invoice', 'invoice_receipt', 'proforma') and amount <= 0)
@@ -82,7 +89,7 @@ class FieldWorkDocument(models.Model):
             for doc in records:
                 values = updates.setdefault(doc.lead_id.id, {})
                 if doc.kind in ('proforma', 'invoice', 'invoice_receipt'):
-                    values['field_customer_due'] = doc.amount
+                    values['field_customer_due'] = doc.lead_id._registered_total()
                 if doc.kind in ('quote', 'invoice', 'invoice_receipt'):
                     prefix = 'field_quote' if doc.kind == 'quote' else 'field_invoice'
                     values.update({prefix + '_number': doc.number,
@@ -134,16 +141,24 @@ class CrmLead(models.Model):
         records._validate_registered_document_debt()
         return records
 
+    def _registered_total(self):
+        self.ensure_one()
+        documents = self.env['field.work.document'].sudo().search([
+            ('lead_id', '=', self.id), ('kind', 'in', ['proforma','invoice','invoice_receipt']),
+            ('amount_known','=',True)], order='id desc')
+        charges = {}
+        for doc in documents:
+            charges.setdefault(doc.charge_ref or '', doc.amount)
+        return self.env.ref('base.ILS').round(sum(charges.values())) if charges else None
+
     def _validate_registered_document_debt(self):
         # A manual total must not bypass an issued bill by lowering the debt to
         # the amount already collected. Corrections remain separate documents.
         currency = self.env.ref('base.ILS')
         for lead in self.filtered('is_field_service'):
-            latest = self.env['field.work.document'].sudo().search([
-                ('lead_id', '=', lead.id), ('kind', 'in', ['proforma', 'invoice', 'invoice_receipt']),
-                ('amount_known', '=', True)], order='id desc', limit=1)
-            if latest and currency.compare_amounts(lead.field_customer_due, latest.amount):
-                raise ValidationError('החוב נקבע לפי מסמך החיוב העדכני. לשינוי הסכום יש לרשום מסמך מתקן בהיסטוריה, בלי לדרוס מסמך קיים.')
+            total = lead._registered_total()
+            if total is not None and currency.compare_amounts(lead.field_customer_due, total):
+                raise ValidationError('החוב נקבע לפי סכום החיובים העצמאיים. לשינוי הסכום יש לרשום מסמך מתקן בהיסטוריה, בלי לדרוס מסמך קיים.')
 
     def _field_progress_missing(self, target_code):
         # Internal statuses remain for reports. Quotation numbering must no longer
@@ -223,6 +238,7 @@ class CrmLead(models.Model):
                                            'field_invoice_number', 'field_invoice_pdf', 'field_invoice_filename'})
         documents = self.filtered(lambda lead: lead.is_field_service or any(values.get(key) for key in changed)) if changed else self.browse()
         if documents:
+            documents._check_document_operator()
             documents._check_field_document_access('write')
             documents._lock_collection()
             for lead in documents:
@@ -303,3 +319,64 @@ class ResPartner(models.Model):
         return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
             'title': 'הקבלן מוכן לשיבוץ', 'message': 'נוצרה גישת פורטל מוגבלת. הגדרת סיסמה באמצעות מנהל המערכת.',
             'type': 'success', 'sticky': True}}
+
+
+class WorkControls(models.Model):
+    _inherit = 'crm.lead'
+
+    def _check_document_operator(self):
+        if not self.env.su and self.env.user.has_group('field_work_photos.group_restricted_operations'):
+            raise AccessError('למשתמש תפעול זה אין הרשאת ניהול מסמכים.')
+
+    def _check_field_document_access(self, operation='read'):
+        if operation != 'read':
+            self._check_document_operator()
+        return super()._check_field_document_access(operation)
+
+    @api.model_create_multi
+    def create(self, values_list):
+        for values in values_list:
+            if any(values.get(k) or self.env.context.get('default_' + k) for k in (
+                    'field_invoice_number', 'field_invoice_pdf', 'field_quote_number', 'field_quote_pdf',
+                    'field_customer_due', 'field_document_history_ids')):
+                self._check_document_operator()
+        return super().create(values_list)
+
+    def write(self, values):
+        if {'field_customer_due', 'field_document_history_ids'} & values.keys():
+            self._check_document_operator()
+        return super().write(values)
+
+    def _field_delivery_dialog(self, kind):
+        self._check_document_operator()
+        return super()._field_delivery_dialog(kind)
+
+    def action_historical_review(self):
+        self.ensure_one()
+        if not self.env.user.has_group(OWNER):
+            raise AccessError('נדרשת הרשאת כספים.')
+        self._lock_collection()
+        return {'type':'ir.actions.act_window','name':'בקרת סגירה היסטורית',
+                'res_model':'field.history.close','view_mode':'form','target':'new',
+                'context':{'default_lead_id':self.id}}
+
+
+class HistoryClose(models.TransientModel):
+    _name = 'field.history.close'
+    _description = 'בקרת סגירה היסטורית'
+    lead_id = fields.Many2one('crm.lead', required=True, readonly=True, string='עבודה')
+    reason = fields.Text(required=True, string='אסמכתה וסיבת הסגירה')
+
+    def action_confirm(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not self.env.user.has_group(OWNER):
+            raise AccessError('נדרשת הרשאת כספים.')
+        lead = self.lead_id
+        lead._lock_collection()
+        if not (self.reason or '').strip() or not lead.field_task_ids or any(
+                t.field_review_state != 'approved' for t in lead.field_task_ids):
+            raise ValidationError('נדרשים אישור ביצוע ואסמכתה לסגירה היסטורית.')
+        lead.action_close_field_work()
+        lead._message_log(body='סגירה היסטורית לאחר בקרת גבייה וביצוע — ' + self.reason.strip())
+        return {'type':'ir.actions.act_window_close'}

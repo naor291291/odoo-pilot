@@ -34,28 +34,28 @@
                 <span t-if="s['unknown_cancellations']"> קיימים <span t-out="s['unknown_cancellations']"/> תשלומים מבוטלים ללא מועד ביטול; הם אינם כלולים בחישוב.</span>
                 <span> יש לבדוק את העבודות שסכומן טרם אושר לפני הסתמכות על היתרה.</span>
             </div>
-            <h3>תנועות בתקופה</h3>
+            <h3>תנועות בתקופה</h3><p>סכומי העבודה לפני מע״מ. רווח נקי לעבודה הוא אומדן לאחר עלויות העסק והקבלן, לפני מס. מקף מציין נתון שלא תועד.</p>
             <p t-if="s['rows']" class="o_statement_help">קישורי העבודה ותנועת המקור נפתחים בלשונית חדשה כדי להשאיר את הדוח פתוח.</p>
             <p t-if="not s['rows']" class="o_statement_empty">אין תנועות בתקופה שנבחרה. יתרת הסגירה שווה ליתרת הפתיחה. אפשר לבחור חודש אחר או לבדוק את רשומות הפתיחה.</p>
             <table t-if="s['rows']" class="o_statement_table">
-                <thead><tr><th scope="col">תאריך וסוג</th><th scope="col">עבודה ואסמכתה</th><th scope="col">שינוי ביתרה</th><th scope="col">יתרה מצטברת</th></tr></thead>
+                <thead><tr><th scope="col">תאריך וסוג</th><th scope="col">עבודה ואסמכתה</th><th scope="col">סכום עסקה</th><th scope="col">חלק קבלן</th><th scope="col">רווח נקי</th><th scope="col">שינוי ביתרה</th><th scope="col">יתרה מצטברת</th></tr></thead>
                 <tbody><tr t-foreach="s['rows']" t-as="line">
                     <td data-label="תאריך וסוג"><span dir="ltr" t-out="line['date'][8:10] + '/' + line['date'][5:7] + '/' + line['date'][:4]"/><br/><strong t-out="line['type']"/></td>
                     <td data-label="עבודה ואסמכתה"><a t-att-href="line['work_url']" t-out="line['work']"/><div dir="auto" t-out="line['reference']"/><a class="o_statement_source" t-att-href="line['source_url']">פתיחת תנועת המקור</a>
                         <div class="o_statement_help" t-if="line['kind'] == 'credit'">אומדן היסטורי לפני מע״מ: <span dir="ltr" t-out="'{:,.2f} ₪'.format(line['net_estimate'])"/> · אחוז שמור: <span dir="ltr" t-out="'{:g}%'.format(line['rate'])"/></div>
                         <div class="o_statement_help" t-if="line.get('sheet_category')">לפי הגיליון לפני מע״מ · <span t-out="line['sheet_category']"/> <span dir="ltr" t-out="'{:,.2f} ₪'.format(line['sheet_amount'])"/> · מזומן אצל הקבלן <span dir="ltr" t-out="'{:,.2f} ₪'.format(line['sheet_cash'])"/></div>
                     </td>
-                    <td data-label="שינוי ביתרה"><span dir="ltr" t-out="'{:+,.2f} ₪'.format(line['amount'])"/></td>
+                    <td data-label="סכום עסקה"><span dir="ltr" t-out="'{:,.2f} ₪'.format(line['sale']) if line.get('sale') is not None else '—'"/></td><td data-label="חלק קבלן"><span dir="ltr" t-out="'{:,.2f} ₪'.format(line['portion']) if line.get('portion') is not None else '—'"/></td><td data-label="רווח נקי"><span dir="ltr" t-out="'{:,.2f} ₪'.format(line['profit']) if line.get('profit') is not None else '—'"/></td><td data-label="שינוי ביתרה"><span dir="ltr" t-out="'{:+,.2f} ₪'.format(line['amount'])"/></td>
                     <td data-label="יתרה מצטברת"><span dir="ltr" t-out="'{:,.2f} ₪'.format(line['balance'])"/></td>
                 </tr></tbody>
             </table>
             <h3 t-if="s['pending_count']">מידע נוכחי שאינו נכלל ביתרה</h3>
             <p t-if="s['pending_count']">עבודות שטרם נסגרו או שסכום הקבלן שלהן טרם אושר. זהו מצבן במועד ההפקה, ולא שחזור מצבן בסוף החודש.</p>
             <table t-if="s['exceptions']" class="o_statement_table o_statement_exceptions">
-                <thead><tr><th scope="col">עבודה ומצב</th><th scope="col">אומדן לפני מע״מ</th><th scope="col">סכום כולל מאושר</th></tr></thead>
+                <thead><tr><th scope="col">עבודה ומצב</th><th scope="col">סכום עסקה</th><th scope="col">חלק קבלן</th><th scope="col">רווח נקי</th><th scope="col">אומדן לפני מע״מ</th><th scope="col">סכום כולל מאושר</th></tr></thead>
                 <tbody><tr t-foreach="s['exceptions']" t-as="item">
                     <td data-label="עבודה ומצב"><a t-att-href="item['work_url']" t-out="item['work']"/><div t-out="item['status']"/><div t-if="item.get('sheet_incomplete')">חסרים נתונים לחישוב לפי הגיליון</div></td>
-                    <td data-label="אומדן לפני מע״מ"><span dir="ltr" t-out="'{:,.2f} ₪'.format(item['estimate'])"/><div t-if="not item['frozen']" class="o_statement_help">לפני שיבוץ — המחירון טרם נשמר לעבודה</div></td>
+                    <td data-label="סכום עסקה"><span dir="ltr" t-out="'{:,.2f} ₪'.format(item['sale']) if item.get('sale') is not None else '—'"/></td><td data-label="חלק קבלן"><span dir="ltr" t-out="'{:,.2f} ₪'.format(item['portion']) if item.get('portion') is not None else '—'"/></td><td data-label="רווח נקי"><span dir="ltr" t-out="'{:,.2f} ₪'.format(item['profit']) if item.get('profit') is not None else '—'"/></td><td data-label="אומדן לפני מע״מ"><span dir="ltr" t-out="'{:,.2f} ₪'.format(item['estimate'])"/><div t-if="not item['frozen']" class="o_statement_help">לפני שיבוץ — המחירון טרם נשמר לעבודה</div></td>
                     <td data-label="סכום כולל מאושר"><span t-if="item['gross'] is None">חסר אישור סכום</span><span t-else="" dir="ltr" t-out="'{:,.2f} ₪'.format(item['gross'])"/></td>
                 </tr></tbody>
             </table>
