@@ -210,7 +210,28 @@ env.cr.commit()
                     browser.close()
             from check_whatsapp_e2e import run as check_whatsapp
             wa_checks=check_whatsapp(root=ROOT,tmp=tmp,url=URL,token=token,secret=secret,original_pdf=original,call=call,n8n=n8n,lead=lead,browser_approve=approve_whatsapp_in_browser if browser_checked else None)
-            result={'whatsapp':wa_checks,'status':'PASS','n8n_version':subprocess.check_output([os.environ['AUTOMATION_TEST_N8N'],'--version'],text=True).strip().splitlines()[-1],'tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
+            delivery_env=dict(env, SYNTHETIC_WORK=str(lead['id']), FIELD_WORK_WHATSAPP_MODE='test',
+                FIELD_WORK_WHATSAPP_TEST_RECIPIENT='972500000000',FIELD_WORK_WHATSAPP_TOKEN='synthetic-only',
+                FIELD_WORK_WHATSAPP_API_VERSION='v25.0',**{'FIELD_WORK_WHATSAPP_'+k.upper()+'_TEMPLATE':'synthetic_'+k
+                    for k in ('dispatch','review','travel','invoice','receipt','invoice_receipt')})
+            subprocess.run(odoo+['shell','-c',conf,'--no-http'],input=(ROOT/'scripts/automation/full_cycle.py').read_text(),
+                text=True,env=delivery_env,stdout=log,stderr=log,check=True)
+            if browser_checked:
+                with sync_playwright() as p:
+                    browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'),headless=True,args=['--no-sandbox'])
+                    page=browser.new_page(viewport={'width':1440,'height':1000})
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    page.goto(URL+'/web/login');page.locator('#login').fill('synthetic.automation.ops');page.locator('#password').fill(password)
+                    page.get_by_role('button',name='Log in',exact=True).click()
+                    page.wait_for_url('**/odoo**',timeout=60000)
+                    for action,filename,count in [('notice_action','05-outbound-rules',4),('history_action','06-notice-history',5)]:
+                        action_id=call('ir.actions.act_window','search',[[['res_model','=',('field.automation.notice' if action=='notice_action' else 'field.work.delivery.attempt')],['view_mode','=','list,form' if action=='notice_action' else 'list']]],{'limit':1})[0]
+                        page.goto(URL+'/odoo/action-'+str(action_id))
+                        page.locator('.o_data_row').nth(count-1).wait_for(timeout=40000)
+                        page.screenshot(path=str(OUTPUT/(filename+'.png')),full_page=True)
+                    assert not errors,errors
+                    browser.close()
+            result={'outbound':'PASS synthetic provider, real queue and cron, paid closure','whatsapp':wa_checks,'status':'PASS','n8n_version':subprocess.check_output([os.environ['AUTOMATION_TEST_N8N'],'--version'],text=True).strip().splitlines()[-1],'tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
                 'browser Hebrew login/review/approval' if browser_checked else 'API approval (browser blocked)','work queue quote','zero customer debt','original PDF exact bytes/private',
                 'missing token denied','paused source retryable','no browser JavaScript errors' if browser_checked else 'browser JS not tested', 'concurrent intake and approval reuse one client'],
                 'browser':'PASS' if browser_checked else 'BLOCKED locally — CI must run browser',

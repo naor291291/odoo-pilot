@@ -99,3 +99,5 @@ jobs:
             ${{ runner.temp }}/n8n-scan.json
             ${{ runner.temp }}/image-id.txt
           retention-days: 14
+      - name: Isolated replacement and offline recovery using the scanned image
+        run: python3 scripts/automation/image_recovery.py "$RUNNER_TEMP/compose.json"

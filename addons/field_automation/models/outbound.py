@@ -50,6 +50,11 @@ class Lead(models.Model):
     _inherit = 'crm.lead'
     field_travel_consent = fields.Boolean('הלקוח אישר הודעת יציאה בוואטסאפ', copy=False, groups=OPS)
 
+    def write(self, vals):
+        if 'partner_id' in vals and any(l.partner_id.id != vals['partner_id'] for l in self.filtered('is_field_service')):
+            vals = dict(vals, field_travel_consent=False, field_whatsapp_opt_in=False)
+        return super().write(vals)
+
     def _notice_rule(self, event):
         self.ensure_one()
         return self.env['field.automation.notice'].sudo().search([
@@ -94,10 +99,16 @@ class Lead(models.Model):
                     retry.recipient and retry.recipient != target):
                 raise ValidationError('הנתונים השתנו. בדקו את הנמען והמסמך לפני שליחה.')
             key = f'retry:{retry.id}'
-        if attempts.search_count([('lead_id', '=', self.id), ('delivery_key', '=', key)]):
-            return
+        existing = attempts.search([('lead_id', '=', self.id), ('delivery_key', '=', key)],limit=1)
+        if existing:
+            if existing.status == 'superseded' and not existing.notice_event and event == 'billing':
+                key = 'manual:' + key
+                if attempts.search_count([('lead_id','=',self.id),('delivery_key','=',key)]):
+                    return
+            else:
+                return
         if event == 'review' and not retry and rule._owner():
-            self.activity_schedule('mail.mail_activity_data_todo', user_id=rule.owner_id.id,
+            self.with_context(mail_activity_quick_update=True).activity_schedule('mail.mail_activity_data_todo', user_id=rule.owner_id.id,
                                    summary='דיווח ביצוע ממתין לאישור')
         ready = target and mode in ('live', 'test') and provider.company_enabled(self.env, self.company_id)
         attempts.create(dict(lead_id=self.id, company_id=self.company_id.id, document_kind=kind,
@@ -107,6 +118,14 @@ class Lead(models.Model):
                              delivery_mode=mode if mode in ('test', 'live') else False,
                              message=LABELS[event], status='queued' if ready else 'failed',
                              result_note=False if ready else 'בדקו הגדרות ספק, מספר והסכמה לשליחה.'))
+
+    def _create_delivery_attempt(self, kind, channel, number, digest, key):
+        # A configured billing rule (even paused) owns manual WhatsApp delivery.
+        # Retain legacy email, quotations and unconfigured company behaviour.
+        if kind == 'invoice' and channel == 'whatsapp' and self.env['field.automation.notice'].sudo().search_count([
+                ('company_id','=',self.company_id.id), ('event','=','billing')]):
+            return self.env['field.work.delivery.attempt']
+        return super()._create_delivery_attempt(kind, channel, number, digest, key)
 
     def _ensure_field_task(self):
         new = self.filtered(lambda lead: not lead.field_task_ids)
@@ -195,6 +214,9 @@ class Attempt(models.Model):
 
     def _deliver(self):
         if not self.notice_event:
+            if self.channel == 'whatsapp' and self.document_kind == 'invoice' and self.env['field.automation.notice'].sudo().search_count([
+                    ('company_id','=',self.company_id.id), ('event','=','billing')]):
+                return 'superseded', 'שליחת חשבוניות עברה לבקרה ידנית. יש לוודא סטטוס לפני שליחה.', ''
             return super()._deliver()
         lead = self.lead_id
         doc = self.notice_document_id
