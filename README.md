@@ -1,3 +1,5 @@
+**Release hold**. The review profile has no published port, uses loopback only and disables the UI. Earlier preview and setup notes below refer to the older web profile. Do not expose the editor or rely on this profile for OAuth enrollment. Require protected administration and restricted egress before any live use.
+
 # n8n MVP — Git deployment candidate (not deployed)
 
 No CRM production configuration is changed by this directory. Approval to create
@@ -80,7 +82,7 @@ acceptance gates because cloud deployment was not authorized.
 ## Odoo rollout gate
 
 See the [installation and upgrade plan](../cloady/README.md#optional-automation-intake).
-Use field_automation 18.0.1.2.0 only after field_work_photos 18.0.18.0.2.
+Use field_automation 18.0.1.2.1 only after field_work_photos 18.0.18.0.2.
 The CRM image includes the pinned local PDF dependency. Installation is opt-in.
 The existing supervisor handles version checks, maintenance and backup.
 
