@@ -3,6 +3,21 @@
 No CRM production configuration is changed by this directory. Approval to create
 resources, connect a real mailbox, and install the Odoo addon is still required.
 
+## Verified Cloady preview · 2026-12-12
+
+Git branch deploy/n8n-only, root blank, manual deployment, one n8n service.
+Preview showed 0.25 CPU, 1 GB RAM, 1 GB storage and $1.39/month or $1.99 with seven daily restore points.
+Workspace total did not update when backups were selected. Do not accept billing without a final quote.
+Promote the reviewed deploy/n8n tree to the dedicated branch by a fast-forward commit only.
+Check the branch root tree SHA equals the reviewed subdirectory SHA. Never merge this isolated layout into main.
+Require private ingress before initial owner setup. Configure MFA and test unauthorized access, protect
+the callback separately, restrict outbound destinations, keep diagnostics and runtime installations off.
+The environment-driven MFA enforcement feature requires a qualifying license. Do not rely on it for Community.
+Keep an independent encrypted offline copy of the whole volume including SQLite, WAL and binary data,
+and separately escrow the stable encryption key. Test restoration in isolation before real accounts.
+Record the previous tree and image. A rollback after a DB migration needs a matched backup.
+Do not start the old and new processes together.
+
 ## Proposed smallest isolated profile
 
 One n8n Community process, SQLite, persistent `/home/node/.n8n`, 0.25 vCPU / 1 GiB.
@@ -13,24 +28,12 @@ or that a production vulnerability review has been completed. The npm audit has 
 critical/high findings: this candidate is NO-GO for real data until reviewed. See
 `docs/qa/n8n-image-review.csv`.
 
-On 2026-12-12 the Cloady template (older 2.41.6) quoted $1.39/month without backups
-and $1.99/month with daily backups and seven restore points. It showed 5 GB disk.
-The workspace total stayed at $12.64 even after enabling backups in the draft.
-These figures cannot authorize a purchase. The immediate prorated charge and Git
-stack price were not shown. No resources were created.
-
 ## Git-based setup, only after approval
 
-Use the approved Git branch with repository root and CLOADY_COMPOSEFILE_PATH set
-to deploy/n8n/compose.yaml, or root deploy/n8n with its own compose.yaml and no
-override. Never set both paths together. The official fallback on a missing path
-is root discovery. The wizard previously displayed CRM services on both paths.
-A Git tree URL containing slashes was interpreted as one branch name.
+Use branch deploy/n8n-only with blank root and no Compose path override. Select manual deployments.
 Stop unless preview explicitly lists only n8n, port 5678, one persistent n8n-data
-mount, the correct commit and the approved price including backups. If discovery
-still fails, publish only the reviewed deploy/n8n subtree to a dedicated Git ref
-in a separately authorized release phase. Never change the CRM root to point at n8n.
-CI verifies rendered Compose and the actual image, not Cloady discovery or billing.
+mount, the correct commit and the approved price including backups. Never change the CRM root.
+CI verifies rendered Compose and the image. Operator verification on Cloady is still required.
 
 Set HTTPS hostname and a stable random N8N_ENCRYPTION_KEY in secret storage, not Git.
 Create the owner securely and enable MFA. Keep the editor private/restricted to
@@ -77,7 +80,7 @@ acceptance gates because cloud deployment was not authorized.
 ## Odoo rollout gate
 
 See the [installation and upgrade plan](../cloady/README.md#optional-automation-intake).
-Use field_automation 18.0.1.1.0 only after field_work_photos 18.0.18.0.2.
+Use field_automation 18.0.1.2.0 only after field_work_photos 18.0.18.0.2.
 The CRM image includes the pinned local PDF dependency. Installation is opt-in.
 The existing supervisor handles version checks, maintenance and backup.
 
