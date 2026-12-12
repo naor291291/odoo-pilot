@@ -210,7 +210,7 @@ env.cr.commit()
                     browser.close()
             from check_whatsapp_e2e import run as check_whatsapp
             wa_checks=check_whatsapp(root=ROOT,tmp=tmp,url=URL,token=token,secret=secret,original_pdf=original,call=call,n8n=n8n,lead=lead,browser_approve=approve_whatsapp_in_browser if browser_checked else None)
-            result={'whatsapp':wa_checks,'status':'PASS','n8n_version':'2.50.7','tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
+            result={'whatsapp':wa_checks,'status':'PASS','n8n_version':subprocess.check_output([os.environ['AUTOMATION_TEST_N8N'],'--version'],text=True).strip().splitlines()[-1],'tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
                 'browser Hebrew login/review/approval' if browser_checked else 'API approval (browser blocked)','work queue quote','zero customer debt','original PDF exact bytes/private',
                 'missing token denied','paused source retryable','no browser JavaScript errors' if browser_checked else 'browser JS not tested', 'concurrent intake and approval reuse one client'],
                 'browser':'PASS' if browser_checked else 'BLOCKED locally — CI must run browser',

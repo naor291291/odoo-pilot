@@ -29,7 +29,10 @@ services:
       EXECUTIONS_DATA_PRUNE: 'true'
       EXECUTIONS_DATA_MAX_AGE: '168'
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
-      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: 'false'
+      N8N_PUBLIC_API_DISABLED: 'true'
+      N8N_PUBLIC_API_SWAGGERUI_DISABLED: 'true'
       EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: 'false'
       NODES_INCLUDE: '["n8n-nodes-base.scheduleTrigger", "n8n-nodes-base.manualTrigger", "n8n-nodes-base.gmail", "n8n-nodes-base.code", "n8n-nodes-base.httpRequest"]'
       NODES_EXCLUDE: '["n8n-nodes-base.executeCommand", "n8n-nodes-base.readWriteFile", "n8n-nodes-base.localFileTrigger"]'

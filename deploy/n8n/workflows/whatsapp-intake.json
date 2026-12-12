@@ -107,7 +107,8 @@
   "settings": {
     "executionOrder": "v1",
     "saveDataSuccessExecution": "none",
-    "saveDataErrorExecution": "all",
+    "saveDataErrorExecution": "none",
+    "saveExecutionProgress": false,
     "saveManualExecutions": false,
     "executionTimeout": 600
   },

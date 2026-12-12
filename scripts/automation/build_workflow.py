@@ -24,7 +24,7 @@ NODES = [
 ]
 workflow={'id':'field-mail-intake-mvp','name':'קליטת מייל ל־CRM — אישור אנושי','active':False,'nodes':NODES,
  'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(NODES,NODES[1:])},
- 'settings':{'executionOrder':'v1','saveDataSuccessExecution':'none','saveDataErrorExecution':'all',
+ 'settings':{'executionOrder':'v1','saveDataSuccessExecution':'none','saveDataErrorExecution':'none','saveExecutionProgress':False,
              'saveManualExecutions':False,'executionTimeout':120},'pinData':{},'tags':[]}
 (ROOT/'automations/n8n/workflows/mail-intake.json').write_text(json.dumps(workflow,ensure_ascii=False,indent=2)+'\n')
 
@@ -51,7 +51,7 @@ wa_nodes = [
 ]
 wa={'id':'field-whatsapp-intake-mvp','name':'קליטת WhatsApp ל־CRM — אישור אנושי','active':False,'nodes':wa_nodes,
  'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(wa_nodes,wa_nodes[1:])},
- 'settings':{'executionOrder':'v1','saveDataSuccessExecution':'none','saveDataErrorExecution':'all',
+ 'settings':{'executionOrder':'v1','saveDataSuccessExecution':'none','saveDataErrorExecution':'none','saveExecutionProgress':False,
              'saveManualExecutions':False,'executionTimeout':600},'pinData':{},'tags':[]}
 for path in (ROOT/'automations/n8n/workflows/whatsapp-intake.json',bundle/'whatsapp-intake.json'):
     path.write_text(json.dumps(wa,ensure_ascii=False,indent=2)+'\n')
