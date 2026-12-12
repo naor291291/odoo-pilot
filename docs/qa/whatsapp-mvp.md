@@ -1,4 +1,4 @@
-# Gmail + WhatsApp MVP — 2026-12-05
+# Gmail + WhatsApp MVP — 2026-12-12
 
 Development only, PR #29 on PR #28. No real account connection, production changes,
 number migration, paid resources, outbound messages or external AI calls.
@@ -113,25 +113,45 @@ Cloady read-only billing checked 2026-12-05: current period $11.70, due $0, next
 renewal $11.25 (2.5 vCPU / 5 GB / 6 GB). This is existing workspace spend, NOT n8n.
 Prior template preview +$1.39/month is only indicative; the Git subdirectory wizard
 incorrectly discovered root CRM Compose. Correct n8n Git discovery, immediate charge,
-backup cost and safe spare capacity remain unverified. No new service was created.
+backup cost and safe spare capacity remain unverified. The official Cloady concepts
+documentation supports `CLOADY_COMPOSEFILE_PATH=deploy/n8n/compose.yaml` (relative to
+repository root), so a Git-based route is documented. A read-only draft preview on
+the feature branch with that override still displayed root `compose.yaml`, Odoo +
+PostgreSQL and $2.78/month, not n8n. That draft was cancelled; the displayed price
+must not be quoted as an n8n offer. No deployment was attempted and no new service
+was created. Correct build selection must be demonstrated before approving costs;
+do not modify the CRM's root Compose or `cloady.json` to force it.
 Git-versioned inactive workflows and candidate Docker/volume configuration remain in
 `deploy/n8n`; no promise of deployability until those gates are verified.
 
+On 2026-12-12, the template preview showed $1.39/month without backups and
+$1.99/month with seven daily restore points. The workspace total remained $12.64
+in both views. A folder URL was treated as a branch. No exact Git quote or immediate
+charge was confirmed. The offline Compose contract checks only the n8n service,
+port 5678, SQLite and named storage. Cloud persistence and redeploy remain untested.
+
 ## Security dependency follow-up
 
-A fresh npm audit of tested n8n 2.50.7 found 158 package-level findings: 30 critical,
-78 high, 48 moderate, 2 low. This supersedes the previous day's 152; advisory feeds
-changed. `n8n-root-advisory-triage.csv` records direct advisory ranges, installed paths
-and exposure assessments. Propagated findings are not unique CVEs. Optional AWS/AI
-packages are not in these workflows but are NOT declared safe solely on that basis.
+The 2026-12-12 npm production dependency comparison found 165 package-level
+findings on 2.50.7 and 161 on 2.50.9 (32 critical, 74 high, 53 moderate, 2 low).
+Four distinct critical root advisories concern fast-xml-parser, form-data, tar and
+mongodb. The npm graph differs from the shipped pnpm image. Do not combine counts.
+The previous CSV inventories are historical. No downgrade or blanket overrides.
 
-The candidate configuration and E2E now allow only schedule/manual/Gmail/Code/HTTP
-nodes, with community packages and dangerous file/command nodes disabled. This is
-hardening, not a claim all advisories are fixed. Registry latest remains 2.50.7 while
-vendor documentation advertises v3; the audit's suggested 2.22.6 downgrade is not a
-compatible security plan. No broad forced upgrade/downgrade was performed. Actual
-image/path triage and a supported patched release remain release blockers. The
-current environment has no Docker engine, so the image itself was not scanned or run.
+The actual Linux amd64 Docker candidate was built from the pinned 2.50.9 index
+and scanned by Trivy 0.77.0 in [CI](https://github.com/naor291291/odoo-pilot/actions/runs/48969645789).
+[All 67 critical/high package-version results](n8n-image-review.csv) correspond
+to one distinct critical and 40 distinct high IDs. CVE-2026-126837 affects MongoDB
+drivers 6.11.0 and 6.21.0. Both lack the 7.8.0 fix. The SRV connection prerequisite
+is absent from the two reviewed workflows: SQLite only, no MongoDB credential,
+URI or allowed node. This scopes exposure for the current flows only. It does
+not clear the installed drivers, future workflows, editor or compromised credentials.
+High findings include the TLS libraries, XML handling, archive tools, UI and proxy
+components. Review supported patched builds and rescan before production.
+Do not replace internal pnpm packages or copy system libraries across distributions.
+Public API, community packages and saving failed execution payloads are disabled.
+Keep the editor private with MFA. The image inventory job produces evidence and
+a warning on findings. A successful scan is not security approval.
 
 ## Verification
 
@@ -157,3 +177,5 @@ status audit. Confirmation messages, quotes, reminders and work updates remain O
 - https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/
 - https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media/
 - https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/media/media-api/
+
+- https://cloady.com/docs/concepts (Compose selection, Git updates and resource billing)

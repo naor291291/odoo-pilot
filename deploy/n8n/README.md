@@ -8,26 +8,29 @@ resources, connect a real mailbox, and install the Odoo addon is still required.
 One n8n Community process, SQLite, persistent `/home/node/.n8n`, 0.25 vCPU / 1 GiB.
 No Redis, second database service, or direct access to the CRM PostgreSQL/filestore.
 SQLite is supported for single-process n8n. Do not scale this profile horizontally.
-The selected 2.50.7 release is the tested candidate, not a claim that it is the latest
+The digest-pinned 2.50.9 release is the tested candidate, not a claim that it is the latest
 or that a production vulnerability review has been completed. The npm audit has unresolved
 critical/high findings: this candidate is NO-GO for real data until reviewed. See
-`docs/qa/n8n-dependency-audit.csv`.
+`docs/qa/n8n-image-review.csv`.
 
-Cloady read-only preview on 2026-12-04: its n8n **template** quoted **$1.39/month**
-for 0.25 vCPU, 1 GiB RAM, 5 GiB persistent storage, increasing the workspace estimate
-from **$11.25 to $12.64/month**. The template used 2.41.6. Managed backup was OFF.
-This is NOT a final quote for this Git Compose definition; immediate charges,
-backup destination/storage, tax and overages were not confirmed. No resources were
-created and no charge was accepted. CRM RAM percentages alone do not prove spare
-capacity. Do not colocate n8n inside the live CRM container.
+On 2026-12-12 the Cloady template (older 2.41.6) quoted $1.39/month without backups
+and $1.99/month with daily backups and seven restore points. It showed 5 GB disk.
+The workspace total stayed at $12.64 even after enabling backups in the draft.
+These figures cannot authorize a purchase. The immediate prorated charge and Git
+stack price were not shown. No resources were created.
 
 ## Git-based setup, only after approval
 
-Cloady's Git build screen exposes Branch and Root Directory. Use the existing
-repository, eventual approved `main`, root `deploy/n8n`. This keeps the CRM root
-Compose and its Volumes untouched. Preview the complete Git resource quote and
-approve the final price before Deploy. Verify single-replica updates and persistent
-mount behavior with synthetic data before enabling a mailbox.
+Use the approved Git branch with repository root and CLOADY_COMPOSEFILE_PATH set
+to deploy/n8n/compose.yaml, or root deploy/n8n with its own compose.yaml and no
+override. Never set both paths together. The official fallback on a missing path
+is root discovery. The wizard previously displayed CRM services on both paths.
+A Git tree URL containing slashes was interpreted as one branch name.
+Stop unless preview explicitly lists only n8n, port 5678, one persistent n8n-data
+mount, the correct commit and the approved price including backups. If discovery
+still fails, publish only the reviewed deploy/n8n subtree to a dedicated Git ref
+in a separately authorized release phase. Never change the CRM root to point at n8n.
+CI verifies rendered Compose and the actual image, not Cloady discovery or billing.
 
 Set HTTPS hostname and a stable random N8N_ENCRYPTION_KEY in secret storage, not Git.
 Create the owner securely and enable MFA. Keep the editor private/restricted to
@@ -73,13 +76,10 @@ acceptance gates because cloud deployment was not authorized.
 
 ## Odoo rollout gate
 
-The new addon is `field_automation` 18.0.1.0.0, dependent on field_work_photos and
-queue fix PR #28. Do not reuse an old hardcoded module startup list unnoticed: the
-existing CRM Git supervisor must be extended/reviewed for initial addon installation
-and its dynamic upgrades during a separately approved rollout. Install pinned
-`pdfminer.six` from `scripts/automation/requirements.txt` without replacing the
-existing reviewed crypto/Pillow libraries. Local PDF extraction runs in a separate,
-CPU/memory/time-limited process with no service secrets in its environment.
+See the [installation and upgrade plan](../cloady/README.md#optional-automation-intake).
+Use field_automation 18.0.1.1.0 only after field_work_photos 18.0.18.0.2.
+The CRM image includes the pinned local PDF dependency. Installation is opt-in.
+The existing supervisor handles version checks, maintenance and backup.
 
 References:
 - https://docs.n8n.io/hosting/configuration/supported-databases-settings/

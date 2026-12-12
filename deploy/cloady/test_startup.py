@@ -18,6 +18,21 @@ class StartupTests(unittest.TestCase):
         with patch.dict(os.environ, {'ODOO_MAINTENANCE':'yes'}), patch.object(s,'maintenance') as hold:
             with self.assertRaises(s.Stop): s.main()
         hold.assert_not_called()
+    def test_automation_requires_opt_in(self):
+        for state in (None, ('uninstalled', None)):
+            self.assertEqual(s.automation_action(state, '18.0.1.1.0', '0'), 'skip')
+            self.assertEqual(s.automation_action(state, '18.0.1.1.0', '1'), 'install')
+
+    def test_automation_restarts_and_upgrades(self):
+        for opt in ('0', '1'):
+            self.assertEqual(s.automation_action(('installed', '18.0.1.1.0'), '18.0.1.1.0', opt), 'serve')
+            self.assertEqual(s.automation_action(('installed', '18.0.1.0.0'), '18.0.1.1.0', opt), 'upgrade')
+
+    def test_automation_rejects_unsafe_states(self):
+        for state, opt in ((None, 'yes'), (('installed', '18.0.2.0.0'), '1'), (('to install', None), '0')):
+            with self.assertRaises(s.Stop):
+                s.automation_action(state, '18.0.1.1.0', opt)
+
     def test_same_version_serves(self):
         self.assertEqual(s.decision(('installed','18.0.18.0.0'),'18.0.18.0.0',False),'serve')
     def test_upgrade(self):

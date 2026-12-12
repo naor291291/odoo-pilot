@@ -118,7 +118,7 @@ Git update acceptance check; it does not change addon fingerprints or business d
 * Before an upgrade, record the immutable previous image/deploy in
   ODOO_PREVIOUS_RELEASE. A private local DB+filestore pair is checked, then an
   exclusive persistent attempt file is fsynced before the upgrade command.
-* Only `-u field_work_photos --stop-after-init --no-http --max-cron-threads=0`
+* For the CRM-only profile, `-u field_work_photos --stop-after-init --no-http --max-cron-threads=0`
   runs. HTTP starts only after version verification. Cron/external delivery remain
   disabled for the pilot; enabling them is a separate configuration review.
 * Failed/interrupted attempts remain blocked across restarts, including a crash
@@ -181,3 +181,47 @@ CI also builds the image and exercises an actual 18.0.17.0.2 to 18.0.18.0.0 upgr
 Production migration, same-app Git Redeploy, storage persistence and HTTPS were
 verified as recorded above. Authenticated read-only business-screen smoke checks
 passed as Kobi; the exact limits and UI follow-ups are recorded above.
+
+## Optional automation intake
+
+This plan requires separate approval for merge, deployment, provider access and spend.
+No new CRM database or volume. Keep automatic deploy-on-push disabled during rollout.
+
+1. Review #28 against main first. Rebase/retarget #29 on the integrated queue fix and
+   check its resulting diff and CI. Record immutable previous image, commit, config,
+   module versions, users/groups, attachment counts and hashes. Preserve all secrets.
+2. Before each write window pause intake, drain in-flight work and stop old Odoo.
+   Verify zero other clients and cron, available disk, and an independent encrypted
+   PostgreSQL + filestore pair. Restore that pair privately with outbound traffic
+   disabled and verify attachments, accounts and business totals. The local supervisor
+   copy alone cannot establish recovery. Stop on mismatch or an existing attempt.
+3. First release the CRM queue fix with ODOO_AUTOMATION_INSTALL=0. Confirm the CRM is
+   installed at 18.0.18.0.2 and the correct database is field_crm. Verify login and
+   queues. The generated CRM image includes hash-pinned pdfminer.six. Do not install
+   it interactively into the active container.
+4. In the next approved maintenance window set ODOO_PREVIOUS_RELEASE and explicitly
+   set ODOO_AUTOMATION_INSTALL=1. The supervisor requires an existing CRM, takes
+   the same advisory lease and paired backup, writes the persistent attempt marker,
+   then uses -i field_automation --stop-after-init --no-http --max-cron-threads=0
+   on field_crm. Any existing installed version is compared to the manifest instead.
+   First installation and CRM upgrade cannot share one start. No second Odoo process.
+5. Confirm field_automation 18.0.1.1.0, unchanged CRM version, users, password hashes,
+   existing files, permissions and totals. Verify the intended automation-manager
+   group on base.user_admin (implies Dispatcher). Review other group assignments.
+   Reset the install flag to 0 after success. This flag never uninstalls the addon
+   or disables an installed source. Keep both sources disabled until acceptance.
+6. Create separate service identities limited to the correct company and only the
+   automation service role. No internal, portal, finance, dispatch or administration
+   groups. Assign operators and managers separately. Provision distinct scoped bearer
+   secrets for pilot-mail and pilot-whatsapp. Follow the [provider checklist](../../docs/qa/whatsapp-mvp.md).
+   Keep outbound modes and legacy direct lead intake off. Do not subscribe to live
+   messages until the source is ready. A paused WhatsApp source returns retryable 503.
+7. Test synthetic intake, approval, duplicate cross-channel PDF, private originals,
+   queues, zero debt and role isolation. Test a restart retaining the same mounts.
+   For subsequent releases bump the changed manifest versions. Only installed modules
+   with higher target versions are passed to -u, with no HTTP or cron. An interrupted
+   attempt, downgrade, invalid install flag or same-version code drift blocks startup.
+8. On failure keep callbacks and polling paused. Preserve the attempt and logs.
+   Verify committed state before any recovery. If DB changes must be undone, restore
+   the prior database, filestore, release-control metadata, image and secrets together
+   under explicit recovery approval. Never retry automatically or downgrade a live DB.

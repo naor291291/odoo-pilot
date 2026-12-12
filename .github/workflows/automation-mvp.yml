@@ -83,6 +83,7 @@ jobs:
           docker compose -f deploy/n8n/compose.yaml config --format json > "$RUNNER_TEMP/compose.json"
           python3 scripts/automation/check_hosting.py "$RUNNER_TEMP/compose.json"
           docker build -t intake-review:ci deploy/n8n
+          docker run --rm --network none intake-review:ci --version | grep -Fx '2.50.9'
           docker image inspect intake-review:ci --format '{{.Id}}' > "$RUNNER_TEMP/image-id.txt"
           curl -fsSL --retry 2 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tgz"
           echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tgz" | sha256sum -c -

@@ -10,6 +10,7 @@ import time
 import urllib.request
 
 TARGET_VERSION = ast.literal_eval((Path(__file__).resolve().parents[2] / 'addons/field_work_photos/__manifest__.py').read_text())['version']
+AUTO_VERSION = ast.literal_eval((Path(__file__).resolve().parents[2] / 'addons/field_automation/__manifest__.py').read_text())['version']
 IMAGE='cloady-odoo:ci'
 NAME='cloady-migration-smoke'
 VOLUME='cloady-migration-fixture'
@@ -28,7 +29,10 @@ try:
  with c.cursor() as q:
   q.execute('SELECT id,login,password,active FROM res_users ORDER BY id'); users=q.fetchall()
   q.execute("SELECT state,latest_version FROM ir_module_module WHERE name='field_work_photos'"); state=q.fetchone()
- print(json.dumps({'users':users,'state':state}))
+  q.execute("SELECT state,latest_version FROM ir_module_module WHERE name='field_automation'"); auto=q.fetchone()
+  if auto and auto[0]=='installed':
+   q.execute("SELECT count(*) FROM field_automation_source WHERE enabled"); assert q.fetchone()[0]==0
+ print(json.dumps({'users':users,'state':state,'automation':auto}))
 finally:c.close()
 """
     # Captured only; never log password hashes even for synthetic users.
@@ -74,6 +78,21 @@ try:
     run('docker','exec',NAME,'python3','-c',
         "from pathlib import Path; r=Path('/var/lib/odoo/release-control'); assert not (r/'attempt.json').exists(); assert len(list(r.glob('backup-*')))==1")
     print(f'PASS: actual 18.0.17.0.2 -> {TARGET_VERSION} migration, HTTP, preserved users, competing-server refusal, restart without duplicate migration')
+    assert not after['automation'] or after['automation'][0]=='uninstalled'
+    run('docker','stop','--time','60',NAME,stdout=subprocess.DEVNULL)
+    run('docker','rm',NAME,stdout=subprocess.DEVNULL)
+    run('docker','run','-d','--name',NAME,'--network','host',*ENV,
+        '-e','ODOO_AUTOMATION_INSTALL=1','-v',VOLUME+':/var/lib/odoo',IMAGE,stdout=subprocess.DEVNULL)
+    ready()
+    enabled=snapshot()
+    assert enabled['automation']==['installed',AUTO_VERSION]
+    assert enabled['state']==after['state'] and enabled['users']==after['users']
+    run('docker','restart','--time','60',NAME,stdout=subprocess.DEVNULL)
+    ready()
+    assert snapshot()==enabled
+    run('docker','exec',NAME,'python3','-c',
+        "from pathlib import Path; r=Path('/var/lib/odoo/release-control'); assert not (r/'attempt.json').exists(); assert len(list(r.glob('backup-*')))==2")
+    print('PASS: opt-in automation install, disabled sources, preserved users and idempotent restart')
 except Exception:
     subprocess.run(['docker','logs','--tail','80',NAME],check=False)
     raise

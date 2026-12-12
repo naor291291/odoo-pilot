@@ -17,8 +17,13 @@ env = service['environment']
 assert env['DB_TYPE'] == 'sqlite' and not any(k.startswith(('POSTGRES_', 'DB_POSTGRESDB_')) for k in env)
 assert env['EXECUTIONS_DATA_SAVE_ON_ERROR'] == env['EXECUTIONS_DATA_SAVE_ON_SUCCESS'] == 'none'
 assert env['N8N_PUBLIC_API_DISABLED'] == 'true'
+allowed = {'n8n-nodes-base.' + n for n in ('scheduleTrigger', 'manualTrigger', 'gmail', 'code', 'httpRequest')}
+assert set(json.loads(env['NODES_INCLUDE'])) == allowed
+assert env['N8N_COMMUNITY_PACKAGES_ENABLED'] == 'false'
+assert not any('mongo' in k.lower() for k in env)
 for name in ('mail', 'whatsapp'):
     flow = json.loads((root / 'workflows' / (name + '-intake.json')).read_text())
+    assert 'mongodb' not in json.dumps(flow).lower()
     assert not flow['active'] and not flow['settings']['saveExecutionProgress']
     assert flow['settings']['saveDataErrorExecution'] == 'none'
     assert all(n['type'] in json.loads(env['NODES_INCLUDE']) for n in flow['nodes'])

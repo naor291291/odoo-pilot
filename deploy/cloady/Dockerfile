@@ -16,6 +16,8 @@ FROM runtime AS cloady
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client-16 \
     && rm -rf /var/lib/apt/lists/*
+COPY scripts/automation/requirements.txt /opt/field-crm/automation.txt
+RUN pip3 install --no-deps --require-hashes --only-binary=:all: --target /opt/field-crm/python -r /opt/field-crm/automation.txt && python3 -c "from pdfminer.high_level import extract_text"
 COPY --chown=odoo:odoo addons/ /mnt/extra-addons/
 COPY deploy/staxa/entrypoint.py /opt/field-crm/staxa-entrypoint.py
 COPY deploy/cloady/startup.py /opt/field-crm/startup.py
