@@ -10,6 +10,21 @@ from unittest.mock import MagicMock, patch
 import startup as s
 
 class StartupTests(unittest.TestCase):
+    def test_direct_only_after_install(self):
+        cfg = {'db_name':'test', 'max_cron_threads':'0'}
+        env = {'FIELD_WORK_WHATSAPP_INBOUND':'1'}
+        s.direct_profile(cfg,env,'serve','skip')
+        self.assertEqual(env['FIELD_WORK_WHATSAPP_INBOUND'],'0')
+        self.assertEqual(cfg['max_cron_threads'],'0')
+        env.update(FIELD_DIRECT_INTAKE='1',FIELD_WORK_DELIVERY_DB='test',FIELD_WORK_WHATSAPP_INBOUND='1')
+        for action in ('install','upgrade','skip'):
+            with self.assertRaises(s.Stop):
+                s.direct_profile(cfg,env,'serve',action)
+        s.direct_profile(cfg,env,'serve','serve')
+        self.assertEqual(cfg['max_cron_threads'],'1')
+        self.assertEqual(env['FIELD_WORK_WHATSAPP_INBOUND'],'1')
+        self.assertEqual(env['FIELD_WORK_WHATSAPP_MODE'],'off')
+
     def test_maintenance_returns_before_config_database_or_odoo(self):
         with patch.dict(os.environ, {'ODOO_MAINTENANCE':'1'}, clear=True), patch.object(s,'maintenance') as hold, patch.object(s.importlib.util,'spec_from_file_location') as config, patch.object(s.subprocess,'Popen') as child:
             s.main()

@@ -45,10 +45,7 @@ jobs:
           mv .release-crm/addons/field_work_photos addons/
           grep -F '18.0.18.0.3' addons/field_work_photos/__manifest__.py
           echo 'TEST_COMBINED_CRM=1' >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Install isolated Odoo and n8n test runtimes
+      - name: Install isolated Odoo runtime
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libldap2-dev libsasl2-dev libpq-dev fonts-dejavu-core
@@ -60,8 +57,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -q -r "$RUNNER_TEMP/odoo/requirements.txt" playwright bandit==1.9.4
           "$RUNNER_TEMP/venv/bin/pip" install -q --no-deps --require-hashes --only-binary=:all: -r scripts/security/runtime-overrides.txt -r scripts/automation/requirements.txt
           "$RUNNER_TEMP/venv/bin/python" scripts/security/patch_pypdf2.py
-          npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund n8n@2.50.9 > "$RUNNER_TEMP/n8n-install.log" 2>&1
-      - name: Run focused models and real n8n/browser acceptance
+      - name: Run direct Odoo intake, browser and synthetic outbound acceptance
         env:
           ALLOW_SYNTHETIC_AUTOMATION_TESTS: '1'
           PGHOST: 127.0.0.1
@@ -70,12 +66,15 @@ jobs:
           PGPASSWORD: synthetic_ci_only
         run: |
           export ODOO_SOURCE="$RUNNER_TEMP/odoo"
-          export AUTOMATION_TEST_N8N="$RUNNER_TEMP/n8n/node_modules/.bin/n8n"
           export CHROME_BIN="$(command -v google-chrome)"
           "$RUNNER_TEMP/venv/bin/python" scripts/automation/build_workflow.py
           git diff --exit-code -- automations/n8n/workflows deploy/n8n/workflows
           "$RUNNER_TEMP/venv/bin/bandit" -r addons/field_automation -x addons/field_automation/tests -ll --confidence-level medium
-          "$RUNNER_TEMP/venv/bin/python" scripts/automation/run_ci.py
+          sudo mkdir /sys/fs/cgroup/odoo-ci
+          echo '75000 100000' | sudo tee /sys/fs/cgroup/odoo-ci/cpu.max
+          echo 1536000000 | sudo tee /sys/fs/cgroup/odoo-ci/memory.max
+          CI_ODOO_LIMIT=1 "$RUNNER_TEMP/venv/bin/python" scripts/automation/run_ci.py
+          cat /sys/fs/cgroup/odoo-ci/memory.peak
       - name: Save synthetic-only acceptance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -85,6 +84,7 @@ jobs:
           retention-days: 14
 
   n8n-image:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

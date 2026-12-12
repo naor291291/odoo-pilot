@@ -89,6 +89,21 @@ def automation_action(state, expected, opt_in):
     return decision(state, expected, False)
 
 
+def direct_profile(cfg, env, crm, addon):
+    # One scheduler only on a steady-state restart. Never run during migrations.
+    direct = env.get('FIELD_DIRECT_INTAKE', '0')
+    inbound = env.get('FIELD_WORK_WHATSAPP_INBOUND', '0')
+    if direct not in ('0','1') or inbound not in ('0','1'):
+        raise Stop('Invalid intake switches')
+    if direct == '1':
+        if crm != 'serve' or addon != 'serve' or env.get('FIELD_WORK_DELIVERY_DB') != cfg['db_name']:
+            raise Stop('Pause intake before changes and verify installed modules and database')
+        cfg['max_cron_threads'] = '1'
+    else:
+        env['FIELD_WORK_WHATSAPP_INBOUND'] = '0'
+    env.update(FIELD_WORK_EMAIL_MODE='off', FIELD_WORK_WHATSAPP_MODE='off', FIELD_WORK_AUTO_STAGES='0')
+
+
 def assert_quiet(conn):
     # The first transfer also checks non-cooperating legacy servers. Do not kill any.
     with conn.cursor() as cur:
@@ -276,12 +291,11 @@ def main():
             last = json.loads(applied.read_text())
             if last['version'] == expected and last['fingerprint'] != fingerprint:
                 raise Stop('Module changed without a version increment')
-        config_path = adapter.write_config(cfg)
         env = dict(os.environ)
         for key in ('DB_PASSWORD', 'DATABASE_URL', 'ODOO_ADMIN_PASSWORD', 'POSTGRES_PASSWORD'):
             env.pop(key, None)
-        env.update(FIELD_WORK_EMAIL_MODE='off', FIELD_WORK_WHATSAPP_MODE='off',
-                   FIELD_WORK_WHATSAPP_INBOUND='0', FIELD_WORK_AUTO_STAGES='0')
+        direct_profile(cfg, env, action, auto_action)
+        config_path = adapter.write_config(cfg)
         command = ['odoo', '--config', config_path, '-d', cfg['db_name']]
         changes = []
         if action == 'upgrade':

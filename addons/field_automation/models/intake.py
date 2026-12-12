@@ -88,7 +88,7 @@ class AutomationIntake(models.Model):
     company_id = fields.Many2one(related='source_id.company_id', store=True, index=True)
     event_id = fields.Char('מזהה הודעת מקור', required=True, readonly=True, index=True)
     payload_hash = fields.Char(readonly=True)
-    state = fields.Selection([('pending', 'ממתין לעיבוד n8n'), ('review', 'ממתין לאישור'), ('error', 'נדרשת השלמה / שגיאה'),
+    state = fields.Selection([('pending', 'ממתין לעיבוד'), ('review', 'ממתין לאישור'), ('error', 'נדרשת השלמה / שגיאה'),
                               ('done', 'נוצרה עבודה'), ('rejected', 'נדחה')], default='review', readonly=True, tracking=True)
     sender = fields.Char('שולח המקור', readonly=True)
     source_text = fields.Text('טקסט המקור', readonly=True)

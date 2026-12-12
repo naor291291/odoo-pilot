@@ -10,7 +10,7 @@ from PIL import Image
 import requests
 
 
-def run(*, root, tmp, url, token, secret, original_pdf, call, n8n, lead, browser_approve=None):
+def run(*, root, tmp, url, token, secret, original_pdf, call, n8n, trigger, lead, browser_approve=None):
     media_dir = tmp/'meta'; media_dir.mkdir(exist_ok=True)
     wa_url = url+'/field-automation/v1/whatsapp/pilot-whatsapp'
     headers = {'Authorization':'Bearer '+token}
@@ -27,15 +27,16 @@ def run(*, root, tmp, url, token, secret, original_pdf, call, n8n, lead, browser
               'url':'https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid='+media_id}
         (media_dir/(media_id+'.json')).write_text(json.dumps(meta));(media_dir/(media_id+'.bin')).write_bytes(raw)
         return {'id':media_id,'mime_type':mime,'sha256':digest}
-    nodes=copy.deepcopy(json.loads((root/'automations/n8n/workflows/whatsapp-intake.json').read_text())['nodes'])
-    nodes[0]={'id':'wa-start','name':'Synthetic start','type':'n8n-nodes-base.manualTrigger','typeVersion':1,'position':[0,0],'parameters':{}}
-    for node in nodes[1:]:
-        node['parameters']['url']=wa_url
-        node['credentials']['httpHeaderAuth']['id']='synthetic-intake-token'
-    flow={'id':'synthetic-whatsapp-e2e','name':'Synthetic WhatsApp only','active':False,'nodes':nodes,
-          'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(nodes,nodes[1:])},'settings':{'executionOrder':'v1'}}
-    path=tmp/'wa-workflow.json';path.write_text(json.dumps(flow,ensure_ascii=False))
-    n8n(['import:workflow','--input='+str(path)])
+    if n8n:
+        nodes=copy.deepcopy(json.loads((root/'automations/n8n/workflows/whatsapp-intake.json').read_text())['nodes'])
+        nodes[0]={'id':'wa-start','name':'Synthetic start','type':'n8n-nodes-base.manualTrigger','typeVersion':1,'position':[0,0],'parameters':{}}
+        for node in nodes[1:]:
+            node['parameters']['url']=wa_url
+            node['credentials']['httpHeaderAuth']['id']='synthetic-intake-token'
+        flow={'id':'synthetic-whatsapp-e2e','name':'Synthetic WhatsApp only','active':False,'nodes':nodes,
+              'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(nodes,nodes[1:])},'settings':{'executionOrder':'v1'}}
+        path=tmp/'wa-workflow.json';path.write_text(json.dumps(flow,ensure_ascii=False))
+        n8n(['import:workflow','--input='+str(path)])
     # Text creates a new work using the existing Gmail client's normalized phone.
     text='שם לקוח: לקוח אוטומציה סינתטי\nטלפון: 0501234567\nכתובת ביצוע: רחוב בדיקה 3\nתיאור העבודה: תיקון נוסף סינתטי'
     msg={'id':'wamid.synthetic-text','from':'972501234567','type':'text','text':{'body':text}}
@@ -55,7 +56,10 @@ def run(*, root, tmp, url, token, secret, original_pdf, call, n8n, lead, browser
         z.writestr('word/document.xml','<document><p>שם לקוח: לקוח אוטומציה סינתטי</p><p>טלפון: 0501234567</p><p>כתובת ביצוע: רחוב בדיקה 4</p><p>תיאור העבודה: מסמך בדיקה</p></document>')
     doc=prepare(document.getvalue(),'application/vnd.openxmlformats-officedocument.wordprocessingml.document','987654003');doc['filename']='synthetic.docx'
     assert event({'id':'wamid.synthetic-docx','from':'972501234567','type':'document','document':doc}).status_code==200
-    n8n(['execute','--id=synthetic-whatsapp-e2e'])
+    if n8n:
+        n8n(['execute','--id=synthetic-whatsapp-e2e'])
+    else:
+        trigger('whatsapp')
     # Original content never leaves Odoo through the processor API.
     assert requests.get(wa_url,headers=headers,timeout=10).json()==[]
     records=call('field.automation.intake','search_read',[[['channel','=','whatsapp']]],{'fields':['event_id','state','duplicate_id','transport_ready','lead_id']})
@@ -84,6 +88,6 @@ def run(*, root, tmp, url, token, secret, original_pdf, call, n8n, lead, browser
     source=call('field.automation.source','search',[[['code','=','pilot-whatsapp']]])
     call('field.automation.source','action_toggle',[source]);assert event(msg).status_code==503
     call('field.automation.source','action_toggle',[source])
-    return ['signed webhook and replay','durable pending before approval','real n8n WhatsApp processing',
+    return ['signed webhook and replay','durable pending before approval','n8n WhatsApp processing' if n8n else 'Odoo WhatsApp cron',
             'Hebrew text/PDF/image/DOCX','Gmail-to-WhatsApp PDF dedup','existing customer by phone',
             'attach to existing work','original image bytes private','paused webhook retryable','no outbound messages']

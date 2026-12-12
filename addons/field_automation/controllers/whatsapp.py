@@ -14,6 +14,8 @@ class IntakeWhatsApp(FieldWorkWhatsApp):
         # Preserve existing delivery callbacks but NEVER run the legacy direct-lead path
         # while this addon is installed. All incoming work requires human approval.
         super()._apply_change(company, dict(value, messages=[]))
+        if os.getenv("FIELD_WORK_WHATSAPP_INBOUND") != "1":
+            return
         if not value.get('messages'):
             return
         source = request.env['field.automation.source'].sudo().search([

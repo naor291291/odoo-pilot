@@ -1,0 +1,20 @@
+<odoo noupdate="1">
+  <record id="cron_direct_email" model="ir.cron">
+    <field name="name">קליטה ישירה — email</field>
+    <field name="model_id" ref="model_field_automation_source"/>
+    <field name="state">code</field>
+    <field name="code">model._cron_direct('email')</field>
+    <field name="interval_number">1</field>
+    <field name="interval_type">minutes</field>
+    <field name="active" eval="False"/>
+  </record>
+  <record id="cron_direct_whatsapp" model="ir.cron">
+    <field name="name">קליטה ישירה — whatsapp</field>
+    <field name="model_id" ref="model_field_automation_source"/>
+    <field name="state">code</field>
+    <field name="code">model._cron_direct('whatsapp')</field>
+    <field name="interval_number">1</field>
+    <field name="interval_type">minutes</field>
+    <field name="active" eval="False"/>
+  </record>
+</odoo>

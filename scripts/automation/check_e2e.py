@@ -41,6 +41,11 @@ def main():
     token, password = secrets.token_urlsafe(36), secrets.token_urlsafe(24)
     secret = secrets.token_hex(32)
     env = dict(os.environ, FIELD_AUTOMATION_TOKEN_PILOT_MAIL=token, FIELD_AUTOMATION_TOKEN_PILOT_WHATSAPP=token, FIELD_WORK_DELIVERY_DB=DB, FIELD_WORK_DELIVERY_COMPANY='1', FIELD_WORK_WHATSAPP_APP_SECRET=secret, FIELD_WORK_WHATSAPP_PHONE_ID='987654000', FIELD_WORK_WHATSAPP_INBOUND='1', FIELD_AUTOMATION_META_VERSION='v25.0', FIELD_AUTOMATION_META_TOKEN_PILOT_WHATSAPP='synthetic-only')
+    direct = not os.environ.get('AUTOMATION_TEST_N8N')
+    if direct:
+        env.update(FIELD_DIRECT_INTAKE='1', FIELD_GMAIL_SOURCE='pilot-mail', FIELD_META_SOURCE='pilot-whatsapp',
+            FIELD_GMAIL_ADDRESS='test@example.invalid',FIELD_GMAIL_LABEL_ID='Label_123',
+            FIELD_GMAIL_CLIENT_ID='fixture',FIELD_GMAIL_CLIENT_SECRET='fixture',FIELD_GMAIL_REFRESH_TOKEN='fixture')
     fixture = '''
 import os
 from odoo import Command
@@ -65,6 +70,8 @@ env.cr.commit()
         (tmp/'meta').mkdir()
         server = subprocess.Popen([odoo[0], str(ROOT/'scripts/automation/synthetic_odoo_server.py'),'-c',conf],env=dict(env, SYNTHETIC_META_MEDIA=str(tmp/'meta')),stdout=log,stderr=log)
         try:
+            if os.environ.get('CI_ODOO_LIMIT')=='1':
+                subprocess.run(['sudo','tee','/sys/fs/cgroup/odoo-ci/cgroup.procs'],input=str(server.pid)+'\n',text=True,check=True)
             for _ in range(90):
                 try:
                     if requests.get(URL+'/web/login',timeout=2).status_code == 200: break
@@ -82,53 +89,71 @@ env.cr.commit()
             mail['Subject']='SYNTHETIC — הצעת מחיר לבדיקה';mail['Message-ID']='<synthetic-mime-001@example.invalid>'
             mail.set_content('מצורפת הצעה סינתטית. אין להפיק מסמך חשבונאי.')
             mail.add_attachment(original,maintype='application',subtype='pdf',filename='synthetic-hebrew.pdf')
-            parsed=subprocess.run(['node',str(ROOT/'scripts/automation/parse_gmail_fixture.cjs')],
-                input=base64.b64encode(mail.as_bytes()).decode(),text=True,capture_output=True,check=True)
-            item=json.loads(parsed.stdout)
-            # Simulate a lost acknowledgement AFTER a successful Odoo commit. n8n
-            # must retry the same event and the CRM must not create a duplicate.
-            class FaultOnceProxy(BaseHTTPRequestHandler):
-                calls=0
-                def log_message(self, *args): pass
-                def do_POST(self):
-                    FaultOnceProxy.calls += 1
-                    response=requests.post(URL+'/field-automation/v1/email/pilot-mail',
-                        data=self.rfile.read(int(self.headers['Content-Length'])),
-                        headers={'Authorization':self.headers.get('Authorization',''),'Content-Type':'application/json'},timeout=30)
-                    first=FaultOnceProxy.calls==1
-                    self.send_response(503 if first else response.status_code)
-                    self.send_header('Content-Type','application/json');self.end_headers()
-                    self.wfile.write(b'{"error":"synthetic_lost_ack"}' if first else response.content)
-            proxy=ThreadingHTTPServer(('127.0.0.1',18070),FaultOnceProxy)
-            proxy_thread=threading.Thread(target=proxy.serve_forever,daemon=True);proxy_thread.start()
-            workflow=json.loads((ROOT/'automations/n8n/workflows/mail-intake.json').read_text())
-            normalize=copy.deepcopy(workflow['nodes'][2]); post=copy.deepcopy(workflow['nodes'][3])
-            post['parameters']['url']='http://127.0.0.1:18070/field-automation/v1/email/pilot-mail'
-            post['credentials']['httpHeaderAuth']['id']='synthetic-intake-token'
-            nodes=[{'id':'start','name':'Synthetic manual start','type':'n8n-nodes-base.manualTrigger','typeVersion':1,'position':[0,0],'parameters':{}},
-                   {'id':'fixture','name':'Synthetic MIME fixture','type':'n8n-nodes-base.code','typeVersion':2,'position':[200,0],
-                    'parameters':{'jsCode':'return '+json.dumps([item],ensure_ascii=False)+';'}},normalize,post]
-            testflow={'id':'synthetic-intake-e2e','name':'Synthetic only - no Gmail connection','active':False,'nodes':nodes,
-                      'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(nodes,nodes[1:])},'settings':{'executionOrder':'v1'}}
-            (tmp/'workflow.json').write_text(json.dumps(testflow,ensure_ascii=False))
-            credentials=[{'id':'synthetic-intake-token','name':'Synthetic Odoo token','type':'httpHeaderAuth',
-                          'data':{'name':'Authorization','value':'Bearer '+token}}]
-            credential_file=tmp/'credentials.json';credential_file.write_text(json.dumps(credentials));credential_file.chmod(0o600)
-            nenv=dict(os.environ,N8N_USER_FOLDER=str(tmp/'user'),N8N_ENCRYPTION_KEY=secrets.token_hex(32),
-                N8N_DIAGNOSTICS_ENABLED='false',N8N_VERSION_NOTIFICATIONS_ENABLED='false',N8N_TEMPLATES_ENABLED='false',
-                NODES_INCLUDE=json.dumps(['n8n-nodes-base.scheduleTrigger','n8n-nodes-base.manualTrigger','n8n-nodes-base.gmail','n8n-nodes-base.code','n8n-nodes-base.httpRequest']),N8N_RUNNERS_ENABLED='false',N8N_LOG_LEVEL='warn',N8N_BLOCK_ENV_ACCESS_IN_NODE='true')
-            binary=os.environ['AUTOMATION_TEST_N8N']
-            def n8n(args):
-                r=subprocess.run([binary]+args,env=nenv,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
-                # Log synthetic-only node outputs locally, never credentials or to console.
-                with (OUTPUT/'n8n.log').open('a') as f:f.write(r.stdout.replace(token,'[REDACTED]'))
-                if r.returncode: raise AssertionError('n8n CLI failed; inspect private synthetic log')
-            n8n(['import:credentials','--input='+str(credential_file)]);credential_file.unlink()
-            n8n(['import:workflow','--input='+str(tmp/'workflow.json')])
-            n8n(['execute','--id=synthetic-intake-e2e'])
-            n8n(['execute','--id=synthetic-intake-e2e'])
-            assert FaultOnceProxy.calls==3, 'Expected one lost-ACK retry and one replay'
-            proxy.shutdown();proxy.server_close()
+            def trigger(channel):
+                folder=tmp/'meta'
+                (folder/'cmd').write_text(channel)
+                (folder/'cmd').rename(folder/'trigger')
+                for _ in range(900):
+                    if (folder/'done').exists():
+                        status=(folder/'done').read_text()
+                        if status:
+                            (folder/'done').unlink()
+                            assert status=='ok', channel
+                            return
+                    time.sleep(.05)
+                raise AssertionError(channel+' timeout')
+            if direct:
+                n8n=None
+                (tmp/'meta'/'mail').write_bytes(mail.as_bytes())
+                trigger('email')
+            else:
+                parsed=subprocess.run(['node',str(ROOT/'scripts/automation/parse_gmail_fixture.cjs')],
+                    input=base64.b64encode(mail.as_bytes()).decode(),text=True,capture_output=True,check=True)
+                item=json.loads(parsed.stdout)
+                # Simulate a lost acknowledgement AFTER a successful Odoo commit. n8n
+                # must retry the same event and the CRM must not create a duplicate.
+                class FaultOnceProxy(BaseHTTPRequestHandler):
+                    calls=0
+                    def log_message(self, *args): pass
+                    def do_POST(self):
+                        FaultOnceProxy.calls += 1
+                        response=requests.post(URL+'/field-automation/v1/email/pilot-mail',
+                            data=self.rfile.read(int(self.headers['Content-Length'])),
+                            headers={'Authorization':self.headers.get('Authorization',''),'Content-Type':'application/json'},timeout=30)
+                        first=FaultOnceProxy.calls==1
+                        self.send_response(503 if first else response.status_code)
+                        self.send_header('Content-Type','application/json');self.end_headers()
+                        self.wfile.write(b'{"error":"synthetic_lost_ack"}' if first else response.content)
+                proxy=ThreadingHTTPServer(('127.0.0.1',18070),FaultOnceProxy)
+                proxy_thread=threading.Thread(target=proxy.serve_forever,daemon=True);proxy_thread.start()
+                workflow=json.loads((ROOT/'automations/n8n/workflows/mail-intake.json').read_text())
+                normalize=copy.deepcopy(workflow['nodes'][2]); post=copy.deepcopy(workflow['nodes'][3])
+                post['parameters']['url']='http://127.0.0.1:18070/field-automation/v1/email/pilot-mail'
+                post['credentials']['httpHeaderAuth']['id']='synthetic-intake-token'
+                nodes=[{'id':'start','name':'Synthetic manual start','type':'n8n-nodes-base.manualTrigger','typeVersion':1,'position':[0,0],'parameters':{}},
+                       {'id':'fixture','name':'Synthetic MIME fixture','type':'n8n-nodes-base.code','typeVersion':2,'position':[200,0],
+                        'parameters':{'jsCode':'return '+json.dumps([item],ensure_ascii=False)+';'}},normalize,post]
+                testflow={'id':'synthetic-intake-e2e','name':'Synthetic only - no Gmail connection','active':False,'nodes':nodes,
+                          'connections':{a['name']:{'main':[[{'node':b['name'],'type':'main','index':0}]]} for a,b in zip(nodes,nodes[1:])},'settings':{'executionOrder':'v1'}}
+                (tmp/'workflow.json').write_text(json.dumps(testflow,ensure_ascii=False))
+                credentials=[{'id':'synthetic-intake-token','name':'Synthetic Odoo token','type':'httpHeaderAuth',
+                              'data':{'name':'Authorization','value':'Bearer '+token}}]
+                credential_file=tmp/'credentials.json';credential_file.write_text(json.dumps(credentials));credential_file.chmod(0o600)
+                nenv=dict(os.environ,N8N_USER_FOLDER=str(tmp/'user'),N8N_ENCRYPTION_KEY=secrets.token_hex(32),
+                    N8N_DIAGNOSTICS_ENABLED='false',N8N_VERSION_NOTIFICATIONS_ENABLED='false',N8N_TEMPLATES_ENABLED='false',
+                    NODES_INCLUDE=json.dumps(['n8n-nodes-base.scheduleTrigger','n8n-nodes-base.manualTrigger','n8n-nodes-base.gmail','n8n-nodes-base.code','n8n-nodes-base.httpRequest']),N8N_RUNNERS_ENABLED='false',N8N_LOG_LEVEL='warn',N8N_BLOCK_ENV_ACCESS_IN_NODE='true')
+                binary=os.environ['AUTOMATION_TEST_N8N']
+                def n8n(args):
+                    r=subprocess.run([binary]+args,env=nenv,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
+                    # Log synthetic-only node outputs locally, never credentials or to console.
+                    with (OUTPUT/'n8n.log').open('a') as f:f.write(r.stdout.replace(token,'[REDACTED]'))
+                    if r.returncode: raise AssertionError('n8n CLI failed; inspect private synthetic log')
+                n8n(['import:credentials','--input='+str(credential_file)]);credential_file.unlink()
+                n8n(['import:workflow','--input='+str(tmp/'workflow.json')])
+                n8n(['execute','--id=synthetic-intake-e2e'])
+                n8n(['execute','--id=synthetic-intake-e2e'])
+                assert FaultOnceProxy.calls==3, 'Expected one lost-ACK retry and one replay'
+                proxy.shutdown();proxy.server_close()
             session=requests.Session()
             def rpc(path,params):
                 response=session.post(URL+path,json={'jsonrpc':'2.0','method':'call','params':params,'id':1},timeout=60)
@@ -162,6 +187,31 @@ env.cr.commit()
                     for consent in ('field_whatsapp_opt_in', 'field_travel_consent'):
                         page.locator('.o_field_widget[name="'+consent+'"]').wait_for(state='visible',timeout=20000)
                     page.screenshot(path=str(OUTPUT/'02-created-work.png'),full_page=True)
+                    if direct:
+                        page.set_viewport_size({'width':390,'height':844})
+                        page.locator('.o_field_central_workcard').wait_for()
+                        page.screenshot(path=str(OUTPUT/'mobile-direct.png'),full_page=True)
+                        def measure():
+                            times=[]
+                            for _ in range(30):
+                                start=time.perf_counter()
+                                assert page.evaluate("""async id => {
+                                    const r=await fetch('/web/dataset/call_kw/field.automation.intake/read',
+                                      {method:'POST',headers:{'Content-Type':'application/json'},
+                                      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'call',params:{
+                                      model:'field.automation.intake',method:'read',args:[[id],['state']],kwargs:{}}})});
+                                    return (await r.json()).result[0].state;
+                                }""",item['id'])=='done'
+                                times.append(round(1000*(time.perf_counter()-start),1))
+                                time.sleep(.025)
+                            return sorted(times)[28]
+                        before=measure()
+                        with ThreadPoolExecutor(1) as pool:
+                            load=pool.submit(trigger,'load')
+                            during=measure()
+                            load.result()
+                        print('PASS mobile RPC 30+30, p95 ms baseline/24 cron polls + 24 generated PDFs:',before,during)
+                        (OUTPUT/'latency.json').write_text(json.dumps(dict(before=before,during=during)))
                     assert not errors,errors
                     browser.close()
             else:
@@ -233,7 +283,7 @@ env.cr.commit()
                     assert not errors,errors
                     browser.close()
             from check_whatsapp_e2e import run as check_whatsapp
-            wa_checks=check_whatsapp(root=ROOT,tmp=tmp,url=URL,token=token,secret=secret,original_pdf=original,call=call,n8n=n8n,lead=lead,browser_approve=approve_whatsapp_in_browser if browser_checked else None)
+            wa_checks=check_whatsapp(root=ROOT,tmp=tmp,url=URL,token=token,secret=secret,original_pdf=original,call=call,n8n=n8n,trigger=trigger,lead=lead,browser_approve=approve_whatsapp_in_browser if browser_checked else None)
             delivery_env=dict(env, SYNTHETIC_ACTION_IDS=str(tmp/'action-ids'), SYNTHETIC_WORK=str(lead['id']), FIELD_WORK_WHATSAPP_MODE='test',
                 FIELD_WORK_WHATSAPP_TEST_RECIPIENT='972500000000',FIELD_WORK_WHATSAPP_TOKEN='synthetic-only',
                 FIELD_WORK_WHATSAPP_API_VERSION='v25.0',**{'FIELD_WORK_WHATSAPP_'+k.upper()+'_TEMPLATE':'synthetic_'+k
@@ -255,13 +305,13 @@ env.cr.commit()
                         page.screenshot(path=str(OUTPUT/(filename+'.png')),full_page=True)
                     assert not errors,errors
                     browser.close()
-            result={'outbound':'PASS synthetic provider, real queue and cron, paid closure','whatsapp':wa_checks,'status':'PASS','n8n_version':subprocess.check_output([os.environ['AUTOMATION_TEST_N8N'],'--version'],text=True).strip().splitlines()[-1],'tests':['Hebrew PDF extraction','real n8n HTTP intake','same event replay', 'lost ACK retry without duplicate', 'native Gmail MIME parser',
+            result={'outbound':'PASS synthetic provider, real queue and cron, paid closure','whatsapp':wa_checks,'status':'PASS','n8n_version':None if direct else subprocess.check_output([os.environ['AUTOMATION_TEST_N8N'],'--version'],text=True).strip().splitlines()[-1],'tests':['Hebrew PDF extraction','direct Odoo cron' if direct else 'n8n HTTP intake','same event replay', 'competing transaction' if direct else 'lost ACK retry without duplicate', 'native Gmail MIME parser',
                 'browser Hebrew login/review/approval' if browser_checked else 'API approval (browser blocked)','work queue quote','zero customer debt','original PDF exact bytes/private',
                 'missing token denied','paused source retryable','no browser JavaScript errors' if browser_checked else 'browser JS not tested', 'concurrent intake and approval reuse one client'],
                 'browser':'PASS' if browser_checked else 'BLOCKED locally — CI must run browser',
                 'external_gmail':'NOT CONNECTED — MIME/provider fixture only','data':'synthetic only'}
             (OUTPUT/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
-            print('PASS: real n8n → Odoo → approval; browser=' + ('PASS' if browser_checked else 'BLOCKED; API approval only'))
+            print('PASS: intake → Odoo → approval; browser=' + ('PASS' if browser_checked else 'BLOCKED; API approval only'))
         finally:
             server.terminate();server.wait(timeout=30)
 

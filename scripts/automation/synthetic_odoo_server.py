@@ -35,4 +35,7 @@ def get(session, url, **kwargs):
 requests.Session.get = get
 source = Path(os.environ['ODOO_SOURCE'])
 sys.path.insert(0, str(source))
+if os.getenv('FIELD_DIRECT_INTAKE')=='1':
+    from direct_fixture import start
+    start(fixture)
 runpy.run_path(str(source / 'odoo-bin'), run_name='__main__')
