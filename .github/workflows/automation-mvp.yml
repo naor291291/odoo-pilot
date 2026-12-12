@@ -29,6 +29,22 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Stage CRM controls from reviewed PR 30 for combined acceptance only
+        if: github.event.pull_request.number == 29
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 451d2fdb9e0fb5b63e354fb739003601e84163d9
+          path: .release-crm
+          sparse-checkout: addons/field_work_photos
+          persist-credentials: false
+      - name: Check both addon versions in disposable test checkout
+        if: github.event.pull_request.number == 29
+        run: |
+          test "$(git -C .release-crm rev-parse HEAD)" = 451d2fdb9e0fb5b63e354fb739003601e84163d9
+          mv addons/field_work_photos "$RUNNER_TEMP/base-crm"
+          mv .release-crm/addons/field_work_photos addons/
+          grep -F '18.0.18.0.3' addons/field_work_photos/__manifest__.py
+          echo 'TEST_COMBINED_CRM=1' >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -91,6 +107,11 @@ jobs:
           tar -xzf "$RUNNER_TEMP/trivy.tgz" -C "$RUNNER_TEMP" trivy
           "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --timeout 8m --format json --output "$RUNNER_TEMP/n8n-scan.json" intake-review:ci
           python3 scripts/automation/check_hosting.py "$RUNNER_TEMP/compose.json" "$RUNNER_TEMP/n8n-scan.json"
+      - name: Compare official 3.5.6 image without executing it
+        run: |
+          candidate='docker.io/n8nio/n8n@sha256:9a233a6b05e1265c17b6969e4e8514529981cb2b9711c8b8e3d5be2b6b44eb03'
+          "$RUNNER_TEMP/trivy" image --image-src remote --platform linux/amd64 --scanners vuln --timeout 8m --format json --output "$RUNNER_TEMP/comparison.json" "$candidate"
+          python3 scripts/automation/check_hosting.py "$RUNNER_TEMP/compose.json" "$RUNNER_TEMP/comparison.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -98,6 +119,7 @@ jobs:
           path: |
             ${{ runner.temp }}/n8n-scan.json
             ${{ runner.temp }}/image-id.txt
+            ${{ runner.temp }}/comparison.json
           retention-days: 14
       - name: Isolated replacement and offline recovery using the scanned image
         run: python3 scripts/automation/image_recovery.py "$RUNNER_TEMP/compose.json"

@@ -1,13 +1,13 @@
 <odoo>
   <record id="notice_list" model="ir.ui.view">
     <field name="name">field.automation.notice.list</field><field name="model">field.automation.notice</field>
-    <field name="arch" type="xml"><list delete="0"><field name="event"/><field name="company_id"/><field name="enabled" widget="boolean_toggle"/></list></field>
+    <field name="arch" type="xml"><list delete="0"><field name="event"/><field string="חברה" name="company_id"/><field name="enabled" widget="boolean_toggle"/></list></field>
   </record>
   <record id="notice_form" model="ir.ui.view">
     <field name="name">field.automation.notice.form</field><field name="model">field.automation.notice</field>
     <field name="arch" type="xml"><form delete="0"><sheet>
       <div role="status" class="alert alert-info">הפעלת כלל יוצרת הודעות רק לאירועים חדשים. יש לקבל הסכמה לפני הוספת נמען. מסמכים והודעת יציאה דורשים הסכמה נפרדת בכרטיס הלקוח בעבודה.</div>
-      <group><field name="company_id" readonly="id"/><field name="event" readonly="id"/>
+      <group><field string="חברה" name="company_id" readonly="id"/><field name="event" readonly="id"/>
         <field name="owner_id" invisible="event != 'review'" options="{'no_create': True}"/>
         <field name="opted_users" widget="many2many_tags" invisible="event not in ('review','dispatch')" context="{'active_test': True}" options="{'no_create': True}"/>
         <field name="enabled" widget="boolean_toggle"/></group>
@@ -27,6 +27,9 @@
   <record id="notice_card" model="ir.ui.view"><field name="name">field.notice.workcard</field><field name="model">crm.lead</field>
     <field name="inherit_id" ref="field_work_photos.view_field_workcard"/>
     <field name="arch" type="xml">
+      <xpath expr="//button[@name='action_open_field_customer']" position="after">
+        <button name="action_automation_originals" type="object" string="פניות ומסמכי מקור" groups="field_work_photos.group_field_dispatcher"/>
+      </xpath>
       <xpath expr="//button[@name='action_workcard_dispatch']" position="after"><button name="action_notify_travel" string="הטכנאי בדרך" type="object" invisible="field_dispatch_code != 'field'" groups="field_work_photos.group_field_dispatcher" confirm="להכניס הודעת יציאה לתור השליחה?"/></xpath>
       <xpath expr="//field[@name='field_whatsapp_opt_in']" position="after"><field name="field_travel_consent" groups="field_work_photos.group_field_dispatcher"/></xpath>
       <xpath expr="//field[@name='field_document_history_ids']/list/field[@name='pdf']" position="after"><button name="action_send_billing" string="שליחה בוואטסאפ" type="object" invisible="not id or not pdf or kind not in ('receipt','invoice','invoice_receipt')" groups="field_work_photos.group_field_finance" confirm="לשלוח את המסמך ללקוח לפי פרטי ההסכמה בכרטיס?"/></xpath>

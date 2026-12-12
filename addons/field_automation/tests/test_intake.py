@@ -193,3 +193,54 @@ class TestAutomationIntake(TransactionCase):
         self.assertEqual(second.duplicate_id, first)
         with self.assertRaises(ValidationError):
             second.action_approve()
+
+    def test_automation_source_boundaries(self):
+        item = self.ingest()
+        item.action_approve()
+        lead = item.lead_id
+        original = self.env['ir.attachment'].search([('automation_origin_id', '=', item.id),
+                                                      ('res_model', '=', 'crm.lead')])
+        self.assertEqual(len(original), 1)
+        self.assertTrue(lead.action_automation_originals())
+        self.assertTrue(original.with_user(self.ops).validate_access(None))
+        self.assertNotIn(item.source_text, ' '.join(str(m.body) for m in lead.sudo().message_ids))
+        with self.assertRaises(AccessError):
+            original.with_user(self.ops).write({'public': True})
+        for role in ('group_field_contractor', 'group_restricted_operations'):
+            group = 'field_work_photos.' + role
+            if not self.env.ref(group, raise_if_not_found=False):
+                continue
+            user = new_test_user(self.env, login='isolation_' + role, groups=group)
+            for record in (item, original, self.source):
+                with self.assertRaises(AccessError), self.cr.savepoint():
+                    record.with_user(user).check_access('read')
+            with self.assertRaises(AccessError):
+                original.with_user(user).validate_access(None)
+            with self.assertRaises(AccessError):
+                item.with_user(user).action_source_pdf()
+            with self.assertRaises(AccessError):
+                lead.with_user(user).action_automation_originals()
+
+    def test_private_gmail_adapter_reuses_ingest_and_approval(self):
+        from email.message import EmailMessage
+        msg = EmailMessage()
+        msg['From'] = 'sender@example.invalid'
+        msg['Subject'] = 'הצעה'
+        msg.set_content(payload()['text'])
+        pdf = pdf_bytes()
+        msg.add_attachment(pdf, maintype='application', subtype='pdf', filename='test.pdf')
+        source = self.source.with_env(self.Intake.env)
+        raw = msg.as_bytes()
+        item, duplicate = source._process_mail_bytes('gmail-1',raw)
+        self.assertFalse(duplicate)
+        self.assertTrue(source._process_mail_bytes('gmail-1',raw)[1])
+        item = item.with_user(self.ops)
+        item.action_approve()
+        self.assertEqual(item.lead_id.field_customer_due,0)
+        self.assertEqual(item.lead_id.field_work_queue,'quote')
+        self.assertEqual(base64.b64decode(item.original_payload['attachments'][0]['data']),pdf)
+        with self.assertRaises(AccessError):
+            self.source.with_user(self.ops)._process_mail_bytes('gmail-2',raw)
+        msg.add_attachment(b'test',maintype='application',subtype='zip',filename='test.zip')
+        with self.assertRaises(ValidationError):
+            source._process_mail_bytes('gmail-3',msg.as_bytes())

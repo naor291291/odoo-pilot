@@ -96,3 +96,22 @@ class TestNotice(TransactionCase):
         with patch.object(outbound, 'send_event') as send:
             self.assertEqual(self.events('travel')._deliver()[0], 'superseded')
             send.assert_not_called()
+
+    def test_restricted_staff_cannot_recover_billing_content(self):
+        group = 'field_work_photos.group_restricted_operations'
+        if not self.env.ref(group, raise_if_not_found=False):
+            self.skipTest('requires business controls')
+        clerk = new_test_user(self.env, login='restricted_notice_test', groups=group)
+        doc = self.env['field.work.document'].with_user(self.owner).create(dict(
+            lead_id=self.lead.id,kind='invoice',number='PRIVATE-1',amount=700,
+            pdf=base64.b64encode(pdf_bytes()),filename='private.pdf'))
+        doc.action_send_billing()
+        row = self.events('billing')
+        self.assertEqual(len(row),1)
+        for user in (clerk,self.worker):
+            with self.assertRaises(AccessError):
+                row.with_user(user).read(['document_number','message'])
+            with self.assertRaises(AccessError):
+                row.with_user(user).action_retry_delivery()
+            with self.assertRaises(AccessError):
+                doc.with_user(user).action_send_billing()

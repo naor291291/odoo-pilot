@@ -37,6 +37,14 @@ def probe(volume):
             raise AssertionError('Readiness timeout')
         docker('exec',name,'node','-e',"""
         (async()=>{
+          const fs = require('node:fs');
+          const listeners = ['/proc/net/tcp','/proc/net/tcp6'].filter(p=>fs.existsSync(p))
+            .flatMap(p=>fs.readFileSync(p,'utf8').trim().split(String.fromCharCode(10)).slice(1))
+            .map(line=>line.trim().split(/ +/)).filter(row=>row[3]==='0A').map(row=>row[1]);
+          if(!listeners.includes('0100007F:162E') || listeners.some(addr=>!addr.startsWith('0100007F:') &&
+             !addr.startsWith('00000000000000000000000001000000:'))) throw Error('non-private TCP binding');
+          const home = await fetch('http://127.0.0.1:5678/',{redirect:'manual'});
+          if(home.status===200 && home.headers.get('content-type')?.includes('text/html')) throw Error('UI enabled');
           for (const path of ['/rest/workflows','/rest/credentials','/api/v1/workflows']) {
             const response=await fetch('http://127.0.0.1:5678'+path,{redirect:'manual'});
             if (path.startsWith('/api/') && response.status===200 && response.headers.get('content-type')?.startsWith('text/html')) continue;

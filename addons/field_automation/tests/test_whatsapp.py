@@ -39,7 +39,8 @@ class TestAutomationWhatsApp(TransactionCase):
         self.assertEqual(item.lead_id.field_work_queue, 'quote')
         self.assertEqual(item.lead_id.field_customer_due, 0)
         note = self.env['mail.message'].search([('model','=','crm.lead'),('res_id','=',item.lead_id.id)],order='id desc',limit=1)
-        self.assertIn('שם לקוח', note.body)
+        self.assertNotIn('שם לקוח', note.body)
+        self.assertIn('שם לקוח', item.source_text)
 
     def test_event_replay_and_conflicting_body(self):
         first = self.enqueue()
@@ -171,3 +172,12 @@ class TestAutomationWhatsApp(TransactionCase):
         with self.assertRaises(Exception), self.env.cr.savepoint():
             self.env['field.automation.source'].create({'name':'duplicate','code':'wa-duplicate','enabled':True,
                 'channel':'whatsapp','phone_number_id':self.source.phone_number_id,'service_user_id':self.service.id})
+
+    def test_private_odoo_worker_drains_once(self):
+        item = self.enqueue()
+        source = self.source.with_env(self.Intake.env)
+        self.assertEqual(source._process_next_whatsapp(), item)
+        self.assertFalse(source._process_next_whatsapp())
+        self.assertEqual(item.state, 'review')
+        with self.assertRaises(AccessError):
+            self.source.with_user(self.ops)._process_next_whatsapp()

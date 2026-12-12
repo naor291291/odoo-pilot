@@ -12,7 +12,8 @@ assert service['build']['dockerfile'] == 'Dockerfile'
 assert set(config['volumes']) == {'n8n-data'}
 assert [(v['type'], v['source'], v['target']) for v in service['volumes']] == [
     ('volume', 'n8n-data', '/home/node/.n8n')]
-assert [int(p['target']) for p in service['ports']] == [5678]
+assert not service.get('ports') and not service.get('expose')
+assert service['environment']['N8N_LISTEN_ADDRESS']=='127.0.0.1' and service['environment']['N8N_DISABLE_UI']=='true'
 env = service['environment']
 assert env['DB_TYPE'] == 'sqlite' and not any(k.startswith(('POSTGRES_', 'DB_POSTGRESDB_')) for k in env)
 assert env['EXECUTIONS_DATA_SAVE_ON_ERROR'] == env['EXECUTIONS_DATA_SAVE_ON_SUCCESS'] == 'none'

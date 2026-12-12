@@ -1,7 +1,7 @@
 import base64
 import hashlib
 import re
-from markupsafe import Markup
+
 
 from odoo import api, fields, models
 from odoo.osv import expression
@@ -20,7 +20,7 @@ EDITABLE = {'customer_name', 'customer_phone', 'customer_email', 'site_address',
 
 
 def require_ops(env):
-    if not env.user.has_group(OPS):
+    if not env.user.has_group(OPS) or env.user.has_group('field_work_photos.group_restricted_operations'):
         raise AccessError('נדרשת הרשאת תפעול לבדיקת הפנייה.')
 
 
@@ -333,8 +333,9 @@ class AutomationIntake(models.Model):
         })
         for name, raw, mime in raw_files:
             self.env['ir.attachment'].create({'name': name, 'type': 'binary', 'datas': base64.b64encode(raw),
-                'mimetype': mime, 'res_model': 'crm.lead', 'res_id': lead.id, 'public': False})
-        lead.message_post(body=Markup('<p>מקור אוטומציה: %s · %s</p><pre>%s</pre><p>מסמכי מקור בלבד, ללא יצירת חיוב.</p>') % (self.source_id.name, self.event_id, self.source_text or ''),
+                'mimetype': mime, 'res_model': 'crm.lead', 'res_id': lead.id, 'public': False, 'automation_origin_id': self.id})
+        # Chatter can notify followers. The original is available via the scoped intake only.
+        lead.message_post(body='נקלטה פנייה מאוטומציה. המקור זמין לבעלי הרשאה בלבד.',
                           subtype_xmlid='mail.mt_note')
         self._set({'state': 'done', 'partner_id': partner.id, 'lead_id': lead.id,
                    'approved_by': self.env.uid, 'approved_at': fields.Datetime.now()})
@@ -355,3 +356,39 @@ class AutomationIntake(models.Model):
         self.check_access('read')
         self.lead_id.check_access('read')
         return self.lead_id.action_open_field_workspace()
+
+
+class OriginAttachment(models.Model):
+    _inherit = 'ir.attachment'
+
+    automation_origin_id = fields.Many2one('field.automation.intake', readonly=True, copy=False,
+                                            ondelete='restrict', index=True)
+
+    def validate_access(self, access_token):
+        self.ensure_one()
+        origin = self.sudo().automation_origin_id
+        if origin:
+            require_ops(self.env)
+            origin.with_env(self.env).check_access('read')
+            self.check_access('read')
+            return self
+        return super().validate_access(access_token)
+
+    def write(self, vals):
+        if 'automation_origin_id' in vals or (set(vals) & {
+                'public', 'access_token', 'res_id', 'res_model', 'res_field', 'raw', 'datas',
+                'db_datas', 'store_fname', 'url', 'type'} and self.sudo().mapped('automation_origin_id')):
+            raise AccessError('אין לשנות או לשתף קובץ מקור של אוטומציה.')
+        return super().write(vals)
+
+
+class WorkSource(models.Model):
+    _inherit = 'crm.lead'
+
+    def action_automation_originals(self):
+        self.ensure_one()
+        require_ops(self.env)
+        self.check_access('read')
+        action = self.env['ir.actions.actions']._for_xml_id('field_automation.action_intakes')
+        action.update(domain=[('lead_id', '=', self.id)], context={'create': False})
+        return action

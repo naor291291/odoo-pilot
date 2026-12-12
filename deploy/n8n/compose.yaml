@@ -5,11 +5,11 @@ services:
       dockerfile: Dockerfile
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    ports:
-      - '5678:5678'
     environment:
       N8N_HOST: ${N8N_HOST:?set HTTPS hostname}
       N8N_PROTOCOL: https
+      N8N_LISTEN_ADDRESS: 127.0.0.1
+      N8N_DISABLE_UI: 'true'
       N8N_EDITOR_BASE_URL: https://${N8N_HOST}
       WEBHOOK_URL: https://${N8N_HOST}/
       N8N_PROXY_HOPS: '1'
